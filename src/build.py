@@ -151,26 +151,33 @@ if stale:
 # the 3D world
 site = dict(world)
 site["journey"] = [{"code": u["code"], "title": u["title"], "picture": pictures[i]} for i, u in enumerate(lessons)]
-# the fingerprint of every file under assets/ (models, textures): the 3D temple asks for each with ?v=<fingerprint>
-# (assetUrl in src/world/assets.js), so netlify.toml can let browsers keep them for a year, and a changed file gets a
-# new address. (So after changing a model or texture, run the build and commit content/site.json with it.)
-site["assetVersions"] = {p.relative_to(root / "assets").as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()[:10]
-                         for p in sorted((root / "assets").rglob("*")) if p.is_file() and not p.name.startswith(".")}
-# and no code asks for a file under assets/ without it (else that file could be stuck in a visitor's cache for a year)
-for js in [src / "world.js", *sorted((src / "world").rglob("*.js"))]:
+# the fingerprint of every file under assets/ (models, textures), img/ and audio/: the 3D temple asks for each with
+# ?v=<fingerprint> (assetUrl in src/world/assets.js; the 2D site: fileUrl), so netlify.toml can let browsers keep them
+# for a year, and a changed file gets a new address. (So after changing a model, texture, image or recording, run the
+# build and commit content/site.json and index.html with it.) assets/ files are listed without "assets/".
+def fingerprints(folder, strip):
+    return {(p.relative_to(root / folder) if strip else p.relative_to(root)).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()[:10]
+            for p in sorted((root / folder).rglob("*")) if p.is_file() and not p.name.startswith(".")}
+files = {**fingerprints("img", False), **fingerprints("audio", False)}
+site["assetVersions"] = {**fingerprints("assets", True), **files}
+# and no code asks for a file under assets/, img/ or audio/ without it (else that file could be stuck in a visitor's
+# cache for a year with the old contents)
+for js in [src / "world.js", *sorted((src / "world").rglob("*.js")), src / "app.jsx", src / "content.js"]:
     for n, line in enumerate(js.read_text(encoding="utf-8").splitlines(), 1):
         code = line.split("//")[0]
-        for m in re.finditer(r"[\"'`]assets/", code):
+        for m in re.finditer(r"[\"'`](assets|img|audio)/", code):
             before = code[:m.start()]
-            if not re.search(r"(assetUrl\(|loadGlb\([^,]*,\s*)$", before):
-                sys.exit(f"{js.relative_to(root)}:{n}: a file under assets/ is asked for without assetUrl() "
+            if not re.search(r"(assetUrl\(|fileUrl\(|loadGlb\([^,]*,\s*)$", before):
+                sys.exit(f"{js.relative_to(root)}:{n}: a file under {m.group(1)}/ is asked for without assetUrl() or fileUrl() "
                          f"(it would be cached for a year without its fingerprint):\n  {line.strip()}")
 (content / "site.json").write_text(json.dumps(site, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 # the 2D site
 data = "".join(f"const {name} = {json.dumps(value, ensure_ascii=False)};\n" for name, value in
-               (("SOURCES", sources), ("UNITS", lessons), ("AMBER", library["amber"]), ("WHEEL_IMAGE", library["wheel"]),
+               (("FILE_VERSIONS", files), ("SOURCES", sources), ("UNITS", lessons), ("AMBER", library["amber"]), ("WHEEL_IMAGE", library["wheel"]),
                 ("COMMUNITY", signs["community"])))
+# fileUrl: an image or recording with its fingerprint (as assetUrl in the 3D temple; an address that has one stays)
+data += "const fileUrl = (p) => (p && !p.includes(\"?\") && FILE_VERSIONS[p] ? p + \"?v=\" + FILE_VERSIONS[p] : p);\n"
 combined = data + (src / "content.js").read_text(encoding="utf-8") + "\n" + (src / "app.jsx").read_text(encoding="utf-8")
 js = subprocess.run(["npx", "--yes", ESBUILD, "--loader=jsx", "--minify", "--target=es2019"],
                     input=combined, check=True, capture_output=True, text=True).stdout

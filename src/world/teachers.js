@@ -1,3 +1,4 @@
+import { assetUrl } from "./assets.js";
 import * as THREE from "three";
 import { read, write, settings, L, tx } from "./settings.js";
 import { smooth, basisQuat } from "./math.js";
@@ -38,8 +39,8 @@ export function createTeachers($w) {
   // the child's greeting to a monk: the polite words a Thai child uses (as a former monk in Thailand gave them), said aloud
   // (with the sound on) and shown beneath; the same Thai words in either language, with what they mean in English
   const GREET = {
-    boy: { url: "audio/greet-boy.mp3", secs: 0.9, th: "นมัสการครับ", en: "นมัสการครับ · Namassakan krab (a respectful greeting to a monk)" },
-    girl: { url: "audio/greet-girl.mp3", secs: 1.1, th: "นมัสการค่ะ", en: "นมัสการค่ะ · Namassakan kha (a respectful greeting to a monk)" },
+    boy: { url: assetUrl("audio/greet-boy.mp3"), secs: 0.9, th: "นมัสการครับ", en: "นมัสการครับ · Namassakan krab (a respectful greeting to a monk)" },
+    girl: { url: assetUrl("audio/greet-girl.mp3"), secs: 1.1, th: "นมัสการค่ะ", en: "นมัสการค่ะ · Namassakan kha (a respectful greeting to a monk)" },
   };
   function startGreet(h, s) {
     if ($w.busyElsewhere()) return; // (the other child is in a ceremony)
@@ -56,7 +57,7 @@ export function createTeachers($w) {
     $w.kraap.dur = end + 2.7; $w.kraap.spot = sp; $w.kraap.faceYaw = Math.atan2(mx - sp.x, mz - sp.z); $w.kraap.floorY = groundAt(sp.x, sp.z); $w.kraap.t = 0;
     const from = s.rig ? s.rig.B.Head.getWorldPosition(new THREE.Vector3()) : s.lean.getWorldPosition(new THREE.Vector3());
     $w.kraap.say = { at: k0 + 0.2, url: g.url, text: tx(g.th, g.en), secs: g.secs };
-    $w.kraap.recite = { at: said, url: `audio/talk-${T.file}-${i + 1}-${L}.mp3`, from, inside: true, text: tx(...T.lines[i]), who: s, secs };
+    $w.kraap.recite = { at: said, url: assetUrl(`audio/talk-${T.file}-${i + 1}-${L}.mp3`), from, inside: true, text: tx(...T.lines[i]), who: s, secs };
     if ($w.player.mixer) playClip("idle", 0.4);
     questEvent("waiMonk"); stamp(s.name);
     joinKraap();
@@ -183,7 +184,7 @@ export function createTeachers($w) {
     const [b0, b1] = $w.KATHIN_BLESS, u = (t - b0) / (b1 - b0);
     const w = B.whisk;
     if (t < b0 - 0.6 || u > 1 + 0.15 * BW) { w.position.copy(B.rest.pos); w.rotation.copy(B.rest.rot); B.flicked = []; B.recited = false; return; }
-    if (u >= 0 && !B.recited) { B.recited = true; recite("audio/bless-hall.mp3", s.rig ? s.rig.B.Head.getWorldPosition(new THREE.Vector3()) : s.lean.getWorldPosition(new THREE.Vector3()), true, null, 11.0); }
+    if (u >= 0 && !B.recited) { B.recited = true; recite(assetUrl("audio/bless-hall.mp3"), s.rig ? s.rig.B.Head.getWorldPosition(new THREE.Vector3()) : s.lean.getWorldPosition(new THREE.Vector3()), true, null, 11.0); }
     const rise = smooth(-0.1 * BW, 0.12 * BW, u) * (1 - smooth(1 - 0.08 * BW, 1 + 0.1 * BW, u));
     const g = (c, wd) => Math.exp(-(((u - c) / wd) ** 2));
     const dip = Math.max(...BLESS_DIPS.map((c) => g(c, 0.05 * BW)), 1 - smooth(0.02 * BW, 0.12 * BW, u), smooth(1 - 0.08 * BW, 1 + 0.05 * BW, u));

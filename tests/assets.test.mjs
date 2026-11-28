@@ -65,6 +65,15 @@ test("assetUrl: a file in the list gets its fingerprint, others keep their path"
   assert.equal(assetUrl("assets/models/boy.glb"), "assets/models/boy.glb");
 });
 
+test("assetUrl: images and recordings are listed with their folder; a fingerprinted address stays as it is", () => {
+  setAssetVersions({ "models/boy.glb": "abc1234567", "img/murals/u01.jpg": "1111111111", "audio/bless.mp3": "2222222222" });
+  assert.equal(assetUrl("img/murals/u01.jpg"), "img/murals/u01.jpg?v=1111111111");
+  assert.equal(assetUrl("audio/bless.mp3"), "audio/bless.mp3?v=2222222222");
+  assert.equal(assetUrl("audio/new.mp3"), "audio/new.mp3");
+  assert.equal(assetUrl(assetUrl("audio/bless.mp3")), "audio/bless.mp3?v=2222222222");
+  setAssetVersions({});
+});
+
 test("loadGlb: asks for the fingerprinted address, also when it tries again", async () => {
   setAssetVersions({ "models/dog-rig.glb": "feedbeef00" });
   const l = fakeLoader(1);

@@ -1,3 +1,4 @@
+import { assetUrl } from "./assets.js";
 import * as THREE from "three";
 import { smooth, basisQuat } from "./math.js";
 
@@ -52,7 +53,7 @@ export function createAlms($w) {
       $w.alms.t = -1; $w.alms.item = null; if ($w.alms.m) $w.alms.m.lean.rotation.x = 0;
       $w.kraap.merit = null; $w.kraap.kathin = null; $w.kraap.keys = ALMS_KNEEL_KEYS; $w.kraap.dur = ALMS_KNEEL_KEYS[ALMS_KNEEL_KEYS.length - 1][0];
       $w.kraap.spot = $w.alms.spot; $w.kraap.faceYaw = $w.alms.faceYaw; $w.kraap.floorY = groundAt($w.alms.spot.x, $w.alms.spot.z); $w.kraap.t = 0; // (the dog keeps sitting through it)
-      if ($w.alms.m && !$w.kid.joined) $w.kraap.recite = { at: ALMS_KNEEL, url: "audio/bless.mp3", from: $w.alms.m.lean.localToWorld(new THREE.Vector3(0, 2.9, 0)) }; // once he kneels, the monk gives the blessing
+      if ($w.alms.m && !$w.kid.joined) $w.kraap.recite = { at: ALMS_KNEEL, url: assetUrl("audio/bless.mp3"), from: $w.alms.m.lean.localToWorld(new THREE.Vector3(0, 2.9, 0)) }; // once he kneels, the monk gives the blessing
     }
   }
   const ALMS_CHEST = { fwd: 0.42, up: -0.2 };  // where the rice is held, from the upper spine

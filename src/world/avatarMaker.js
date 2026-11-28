@@ -1,3 +1,4 @@
+import { assetUrl } from "./assets.js";
 import { write, tx } from "./settings.js";
 import { quiet } from "./debug.js";
 import { $, esc, openDialog } from "./ui.js";
@@ -30,10 +31,10 @@ export function createAvatarMaker($w) {
       <button class="chip${tab === "model" ? " on" : ""}" data-tab="model">🧩 ${tx("ไฟล์ 3 มิติ", "3D file")}</button></div>`;
     let body = "";
     if (tab === "boy") body = `
-      <div class="row"><img class="preview" src="img/avatar-boy.jpg" alt="" style="object-fit:contain;background:#fff"><p>${tx("เด็กชายจากภาพยนตร์สั้นของวัดสัมโพธายะ เดินได้ ยืนพักได้ สะพายกระเป๋านักเรียน", "The boy from the Sambodhaya film. He walks, stands at ease and carries his school bag.")}</p></div>
+      <div class="row"><img class="preview" src="${assetUrl("img/avatar-boy.jpg")}" alt="" style="object-fit:contain;background:#fff"><p>${tx("เด็กชายจากภาพยนตร์สั้นของวัดสัมโพธายะ เดินได้ ยืนพักได้ สะพายกระเป๋านักเรียน", "The boy from the Sambodhaya film. He walks, stands at ease and carries his school bag.")}</p></div>
       <div class="row"><button class="btn" id="use-boy" ${$w.avatarCfg.kind === "boy" ? "disabled" : ""}>${$w.avatarCfg.kind === "boy" ? tx("กำลังใช้อยู่ ✓", "In use ✓") : tx("ใช้ตัวละครนี้", "Use this character")}</button></div>`;
     if (tab === "girl") body = `
-      <div class="row"><img class="preview" src="img/avatar-girl.jpg" alt="" style="object-fit:contain;background:#fff"><p>${tx("เด็กหญิงสัมโพธายะ เพื่อนร่วมชั้นของเด็กชาย ในชุดนักเรียนที่สุภาพสำหรับไปวัด กระโปรงยาวคลุมเข่า เดินได้ ยืนพักได้ สะพายกระเป๋านักเรียน", "The Sambodhaya girl, the boy's classmate, in a school uniform fit for the temple, her skirt well below the knee. She walks, stands at ease and carries her school bag.")}</p></div>
+      <div class="row"><img class="preview" src="${assetUrl("img/avatar-girl.jpg")}" alt="" style="object-fit:contain;background:#fff"><p>${tx("เด็กหญิงสัมโพธายะ เพื่อนร่วมชั้นของเด็กชาย ในชุดนักเรียนที่สุภาพสำหรับไปวัด กระโปรงยาวคลุมเข่า เดินได้ ยืนพักได้ สะพายกระเป๋านักเรียน", "The Sambodhaya girl, the boy's classmate, in a school uniform fit for the temple, her skirt well below the knee. She walks, stands at ease and carries her school bag.")}</p></div>
       <div class="row"><button class="btn" id="use-girl" ${$w.avatarCfg.kind === "girl" ? "disabled" : ""}>${$w.avatarCfg.kind === "girl" ? tx("กำลังใช้อยู่ ✓", "In use ✓") : tx("ใช้ตัวละครนี้", "Use this character")}</button></div>`;
     if (tab === "build") body = `
       <div class="field"><span>${tx("สีผิว", "Skin")}</span>${swatches("skin", SK)}</div>

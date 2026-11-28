@@ -1,3 +1,4 @@
+import { assetUrl } from "./assets.js";
 import * as THREE from "three";
 import { L, tx } from "./settings.js";
 import { $, esc } from "./ui.js";
@@ -48,7 +49,7 @@ export function createMeditation($w) {
       const step = medi.plan[medi.i]; if (!step) { stopMedi(); stamp("medi"); return; }
       const [what, quiet] = step; let len = 0.5;
       if (what === "bell") sound.chime();
-      else { len = MEDI_DUR[L][what - 1]; recite(`audio/medi-${what}-${L}.mp3`, new THREE.Vector3($w.player.x, $w.player.y + 1.4, $w.player.z), true, tx(...MEDI_TEXT[what - 1]), len); }
+      else { len = MEDI_DUR[L][what - 1]; recite(assetUrl(`audio/medi-${what}-${L}.mp3`), new THREE.Vector3($w.player.x, $w.player.y + 1.4, $w.player.z), true, tx(...MEDI_TEXT[what - 1]), len); }
       medi.next = medi.t + len + quiet; medi.i++;
     }
   }

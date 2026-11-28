@@ -2,12 +2,18 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
-// Every file under assets/ is asked for with its fingerprint (assets/x.glb?v=<hash>), from the list src/build.py
-// writes into content/site.json (assetVersions): the files can then be cached for a year (netlify.toml), and a changed
-// file has a new address, so a visitor never keeps an old copy. A file not in the list (or no list) keeps its plain path.
+// Every file under assets/, img/ and audio/ is asked for with its fingerprint (assets/x.glb?v=<hash>), from the list
+// src/build.py writes into content/site.json (assetVersions; assets/ files without the "assets/", img/ and audio/ ones
+// with their folder): the files can then be cached for a year (netlify.toml), and a changed file has a new address, so
+// a visitor never keeps an old copy. A file not in the list (or no list) keeps its plain path; an address that already
+// has its fingerprint is left as it is.
 let VERSIONS = {};
 export function setAssetVersions(v) { VERSIONS = v || {}; }
-export const assetUrl = (path) => { const h = VERSIONS[path.replace(/^assets\//, "")]; return h ? `${path}?v=${h}` : path; };
+export const assetUrl = (path) => {
+  if (path.includes("?")) return path;
+  const h = VERSIONS[path.replace(/^assets\//, "")];
+  return h ? `${path}?v=${h}` : path;
+};
 
 // Every model file loads through loadGlb: a failed request is tried again twice (after 1 s and 4 s: on a phone a
 // request now and then just fails), and a file that still won't load is named once in the console. A failure is not

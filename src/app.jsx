@@ -32,7 +32,7 @@ const track = (() => {
   return (ev) => { if (sent.has(ev)) return; sent.add(ev); q.push([ev, sec()]); if (q.length >= 20) flush(); };
 })();
 track("s_open");
-const IMG = { bg: "img/temple-bg.webp", dog: "img/temple-dog.jpg", entrance: "img/entrance.jpg", world: "img/world-preview.jpg" };
+const IMG = { bg: fileUrl("img/temple-bg.webp"), dog: fileUrl("img/temple-dog.jpg"), entrance: fileUrl("img/entrance.jpg"), world: fileUrl("img/world-preview.jpg") };
 
 // UI wording (not teaching). Thai first; English is a draft.
 const UI = (th, en) => ({ th, en });
@@ -69,7 +69,7 @@ function readAloud(text, lang) {
 let voiceEl = null;
 function playVoice(code, lang, text) {
   hush();
-  const a = new Audio(`audio/${code.toLowerCase()}-${lang}.mp3`); voiceEl = a;
+  const a = new Audio(fileUrl(`audio/${code.toLowerCase()}-${lang}.mp3`)); voiceEl = a;
   const fallback = () => { if (voiceEl === a) { voiceEl = null; readAloud(text, lang); } };
   a.onerror = fallback; a.play().catch(fallback);
 }
@@ -157,15 +157,15 @@ const HOTSPOTS = [
   { to: "exit", pin: "🚪", pinPos: "top", l: 71.9, tp: 57.4, w: 9.2, h: 31.7, label: UI("ออกจากวัด", "Leave the temple") },
 ];
 const HUBS = [
-  { to: "yard", thumb: "img/hubs/yard.jpg", icon: "🌳", name: UI("ลานกลาง", "Central Courtyard"), sub: UI("อยากไปไหนวันนี้?", "Where would you like to go today?") },
-  { to: "learn", thumb: "img/hubs/learn.jpg", icon: "🧘", name: UI("ศาลาเรียนรู้", "Learning Hall"), sub: UI("เรียน ฝึก และสังเกตไปทีละก้าว", "Learn, practise and observe, one step at a time") },
-  { to: "library", thumb: "img/hubs/library.jpg", icon: "📚", name: UI("หอหลักฐาน · ห้องสมุด", "Evidence Library"), sub: UI("ดูต้นทาง หลักฐาน และสถานะการตรวจ", "Sources, evidence and checking status") },
+  { to: "yard", thumb: fileUrl("img/hubs/yard.jpg"), icon: "🌳", name: UI("ลานกลาง", "Central Courtyard"), sub: UI("อยากไปไหนวันนี้?", "Where would you like to go today?") },
+  { to: "learn", thumb: fileUrl("img/hubs/learn.jpg"), icon: "🧘", name: UI("ศาลาเรียนรู้", "Learning Hall"), sub: UI("เรียน ฝึก และสังเกตไปทีละก้าว", "Learn, practise and observe, one step at a time") },
+  { to: "library", thumb: fileUrl("img/hubs/library.jpg"), icon: "📚", name: UI("หอหลักฐาน · ห้องสมุด", "Evidence Library"), sub: UI("ดูต้นทาง หลักฐาน และสถานะการตรวจ", "Sources, evidence and checking status") },
   { to: "garden", icon: "🌿", name: UI("สวนสังเกตใจ", "Practice Garden"), sub: UI("กาย • ความรู้สึก • จิต • ธรรม", "Body • feelings • mind • Dhamma") },
   { to: "journey", icon: "👣", name: UI("เส้นทางของฉัน", "My Journey"), sub: UI("ตามรอยเรื่องของพระพุทธเจ้าทีละก้าว", "Follow the Buddha's story step by step") },
-  { to: "media", thumb: "img/hubs/media.jpg", icon: "📖🎧🎬", name: UI("ศาลาสื่อ", "Media Hall"), sub: UI("อ่าน ฟัง หรือดู", "Read, listen or watch") },
-  { to: "access", thumb: "img/hubs/access.jpg", icon: "🌍♿", name: UI("ศาลาสากล", "Universal Hall"), sub: UI("หลายภาษาและการเข้าถึง", "Languages and access") },
-  { to: "rest", thumb: "img/hubs/rest.jpg", icon: "🪷", name: UI("พื้นที่พัก", "Rest Area"), sub: UI("พักใจได้เสมอ", "Rest any time") },
-  { to: "care", thumb: "img/hubs/care.jpg", icon: "🤝", name: UI("ผู้ดูแลวัดและหมาวัด", "Caretaker & temple dog"), sub: UI("มีคำถาม หรืออยากให้ช่วย", "Questions, or need a hand") },
+  { to: "media", thumb: fileUrl("img/hubs/media.jpg"), icon: "📖🎧🎬", name: UI("ศาลาสื่อ", "Media Hall"), sub: UI("อ่าน ฟัง หรือดู", "Read, listen or watch") },
+  { to: "access", thumb: fileUrl("img/hubs/access.jpg"), icon: "🌍♿", name: UI("ศาลาสากล", "Universal Hall"), sub: UI("หลายภาษาและการเข้าถึง", "Languages and access") },
+  { to: "rest", thumb: fileUrl("img/hubs/rest.jpg"), icon: "🪷", name: UI("พื้นที่พัก", "Rest Area"), sub: UI("พักใจได้เสมอ", "Rest any time") },
+  { to: "care", thumb: fileUrl("img/hubs/care.jpg"), icon: "🤝", name: UI("ผู้ดูแลวัดและหมาวัด", "Caretaker & temple dog"), sub: UI("มีคำถาม หรืออยากให้ช่วย", "Questions, or need a hand") },
 ];
 function Gate() {
   const { go, t, settings } = useApp();
@@ -378,7 +378,7 @@ function Unit({ k }) {
         <div className="step">
           <h2><span aria-hidden="true">🎬</span> {t(UI("สื่อที่เกี่ยวข้อง", "Related media"))}</h2>
           <button className="media-link" onClick={() => go("media", "wheel")}>
-            <img src={WHEEL_IMAGE.src} alt="" width="160" height="146" loading="lazy" />
+            <img src={fileUrl(WHEEL_IMAGE.src)} alt="" width="160" height="146" loading="lazy" />
             <span>{t(UI("ภาพวงล้อสัมโพธายะ: ขันธ์ 5 และปฏิจจสมุปบาท (ใน 🎬 ศาลาสื่อ)", "The Sambodhaya wheel: the five aggregates and dependent origination (in the 🎬 Media Hall)"))}</span>
           </button>
         </div>
@@ -539,14 +539,14 @@ function Media({ focus }) {
             <p className="alt-text">{t(WHEEL_IMAGE.alt)}</p>
           ) : (
             <button className="wheel-frame" onClick={() => setZoom(true)} aria-label={t(UI("ขยายภาพ", "Enlarge picture"))}>
-              <img src={WHEEL_IMAGE.src} width={WHEEL_IMAGE.w} height={WHEEL_IMAGE.h} alt={t(WHEEL_IMAGE.alt)} />
+              <img src={fileUrl(WHEEL_IMAGE.src)} width={WHEEL_IMAGE.w} height={WHEEL_IMAGE.h} alt={t(WHEEL_IMAGE.alt)} />
             </button>
           )}
           <p>👣 {t(UI("หัวข้อที่เกี่ยวข้องในห้องสมุด", "Related topics in the library"))}: {WHEEL_IMAGE.related.map((key) => <span key={key} className="src-pill">📜 {SOURCES[key].id} · {SOURCES[key].pali}</span>)} <button className="link" onClick={() => go("unit", 5)}>U06 · {t(UNITS[5].title)}</button></p>
           <p className="quiet"><Tag kind="unknown" /> {t(UI("การจับคู่ภาพนี้กับ Source Record ยังไม่ได้ตรวจ", "Matching this picture to specific Source Records has not been checked yet."))}</p>
           {zoom && (
             <div className="zoom" role="dialog" aria-label={t(UI("ภาพขยาย", "Enlarged picture"))} onClick={() => setZoom(false)}>
-              <img src={WHEEL_IMAGE.src} alt={t(WHEEL_IMAGE.alt)} />
+              <img src={fileUrl(WHEEL_IMAGE.src)} alt={t(WHEEL_IMAGE.alt)} />
               <button className="btn zoom-close" onClick={() => setZoom(false)}>{t(UI("ปิด", "Close"))}</button>
             </div>
           )}

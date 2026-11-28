@@ -918,7 +918,7 @@ function backMural(h, name) {
   const { g, FY, W, D, H } = h, x0 = 1.95, x1 = W / 2 - 0.35, y0 = FY + 1.05, y1 = FY + H - 0.08, z = -D / 2 + 0.215;
   const pw = x1 - x0, ph = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   [["left", -1], ["right", 1]].forEach(([n, sg]) => {
-    const t = new THREE.TextureLoader().load(`img/murals/${name}-${n}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = HIGH ? 8 : 2;
+    const t = new THREE.TextureLoader().load(assetUrl(`img/murals/${name}-${n}.jpg`)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = HIGH ? 8 : 2;
     add(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }), sg * cx, cy, z, g, false);
     [[pw + 0.12, 0.06, sg * cx, y1 + 0.03], [pw + 0.12, 0.06, sg * cx, y0 - 0.03], [0.06, ph, sg * (x0 - 0.03), cy], [0.06, ph, sg * (x1 + 0.03), cy]]
       .forEach(([bw, bh, bx, by]) => add(new THREE.BoxGeometry(bw, bh, 0.03), MAT.gold, bx, by, z + 0.01, g, false));
@@ -969,7 +969,7 @@ function spire(h, k = 0.85) {
   backMural(h, "back"); // symbols only, as the user chose: the Bodhi tree by a lotus pond, and the Dhamma wheel on a lotus
   const spots = [["left", 4.2], ["left", 2.2], ["left", 0.2], ["left", -1.8], ["right", -1.8], ["right", 0.2], ["right", 2.2], ["right", 4.2]];
   spots.forEach(([side, u], i) => {
-    const tex = boardTexture({ head: txo(CONTENT.boards.learn_story.head) + (i + 1), icon: "👣", title: L === "en" ? JOURNEY[i][1] : JOURNEY[i][0], foot: txo(CONTENT.boards.learn_story.foot), picture: `img/murals/u0${i + 1}.jpg` });
+    const tex = boardTexture({ head: txo(CONTENT.boards.learn_story.head) + (i + 1), icon: "👣", title: L === "en" ? JOURNEY[i][1] : JOURNEY[i][0], foot: txo(CONTENT.boards.learn_story.foot), picture: assetUrl(`img/murals/u0${i + 1}.jpg`) });
     boards.push({ ...wallBoard(h, side, u, tex), i });
   });
   // students and visitors sit on the floor, facing the platform
@@ -996,7 +996,7 @@ function spire(h, k = 0.85) {
 /* ---- Media Hall: the Sambodhaya wheel (image used unchanged) on the back wall, benches to sit and look ---- */
 {
   const h = salas.media, { g, FY, D } = h;
-  new THREE.TextureLoader().load("img/sambodhaya-wheel.png", (t) => {
+  new THREE.TextureLoader().load(assetUrl("img/sambodhaya-wheel.png"), (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     const board = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.2), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
     const frame = new THREE.Mesh(new THREE.BoxGeometry(5, 4.6, 0.15), MAT.gold);
@@ -1820,7 +1820,7 @@ function openPlace(p) {
   if (p.stone != null) {
     const n = p.stone + 1;
     openDialog(`👣 ${n} · ${esc(L === "en" ? JOURNEY[p.stone][1] : JOURNEY[p.stone][0])}`,
-      `<img class="mural" src="img/murals/u0${n}.jpg" alt="${esc(tx(...MURAL_ALT[p.stone]))}">
+      `<img class="mural" src="${assetUrl(`img/murals/u0${n}.jpg`)}" alt="${esc(tx(...MURAL_ALT[p.stone]))}">
        <p>${p.board ? tx("ป้ายเรื่องที่ " + n + " ในศาลาเรียนรู้ เปิดอ่านเรื่องนี้ได้ พร้อมต้นทางและกระจกอีกบาน", "Story board " + n + " in the Learning Hall. Open the story, with its source and the other mirror.") : tx("หินก้อนที่ " + n + " บนเส้นทางของฉัน เรื่องนี้อ่านได้ในศาลาเรียนรู้ พร้อมต้นทางและกระจกอีกบาน", "Stone " + n + " on My Journey. Read this story in the Learning Hall, with its source and the other mirror.")}</p>
        <div class="row"><a class="btn" href="${to2d("u0" + n)}">${tx("เปิดเรื่องนี้ →", "Open this story →")}</a><button class="chip" data-close>${tx("เดินต่อ", "Keep walking")}</button></div>`);
   } else {

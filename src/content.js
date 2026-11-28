@@ -22,7 +22,7 @@ const T = (th, en) => ({ th, en });
 // Details provided by the temple team (Arnon, 12 Oct 2026), from the SCB account certificate.
 const SUPPORT = {
   recipient: { th: "นาย วัฒพงษ์ น้อยเวียง (บัญชีบุคคล สำหรับพัฒนาและสร้างวัด)", en: "Mr. Watthapong Noiwiang (an individual's account, for the temple's development and construction)" },
-  promptpayQr: "img/promptpay-qr.png", // PromptPay QR (static, any amount) for the number below (16 Oct 2026)
+  promptpayQr: fileUrl("img/promptpay-qr.png"), // PromptPay QR (static, any amount) for the number below (16 Oct 2026)
   promptpayId: "088-953-5999",          // PromptPay mobile number, account holder นาย วัฒพงษ์ น้อยเวียง (confirmed by the user, 16 Oct 2026)
   bank: {
     bank: { th: "ธนาคารไทยพาณิชย์ (SCB) สาขาชลบุรี · บัญชีออมทรัพย์ (ออนไลน์)", en: "Siam Commercial Bank (SCB), Chonburi branch · savings account (online)" },

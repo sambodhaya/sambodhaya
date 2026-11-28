@@ -1,3 +1,4 @@
+import { assetUrl } from "./assets.js";
 import * as THREE from "three";
 import { tx } from "./settings.js";
 import { smooth, basisQuat } from "./math.js";
@@ -71,7 +72,7 @@ export function createMeal($w) {
     $w.kraap.meal = { h, monk: s, tray, released: false, near, far: near, placeAt, girl, last, release: MEAL_RELEASE };
     $w.kraap.keys = mealKeys(last); $w.kraap.dur = $w.kraap.keys[$w.kraap.keys.length - 1][0];
     $w.kraap.spot = near; $w.kraap.faceYaw = Math.atan2(mx - near.x, mz - near.z); $w.kraap.floorY = groundAt(near.x, near.z); $w.kraap.t = 0;
-    if (last) $w.kraap.recite = { at: 7.2, url: "audio/bless-hall.mp3", from: h.senior.rig ? h.senior.rig.B.Head.getWorldPosition(new THREE.Vector3()) : h.senior.lean.getWorldPosition(new THREE.Vector3()), inside: true, secs: 11.0, blessing: true };
+    if (last) $w.kraap.recite = { at: 7.2, url: assetUrl("audio/bless-hall.mp3"), from: h.senior.rig ? h.senior.rig.B.Head.getWorldPosition(new THREE.Vector3()) : h.senior.lean.getWorldPosition(new THREE.Vector3()), inside: true, secs: 11.0, blessing: true };
     if ($w.player.mixer) $w.playClip("idle", 0.4);
     $w.joinKraap();
   }
