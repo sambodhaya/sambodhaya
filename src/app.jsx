@@ -1,12 +1,14 @@
 const { useState, useEffect, useRef, createContext, useContext } = React;
 
 /* ---------- settings & small helpers ---------- */
+// ?debug: errors that are safe to ignore (storage blocked, no audio, …) are logged instead of swallowed
+const quiet = (e) => { if (/[?&]debug\b/.test(location.search)) console.debug("(ignored)", e); };
 const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
 const store = {
   get(k, d) { try { const v = localStorage.getItem("sambodhaya-" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("sambodhaya-" + k, JSON.stringify(v)); } catch (e) {} },
-  del(k) { try { localStorage.removeItem("sambodhaya-" + k); } catch (e) {} },
+  set(k, v) { try { localStorage.setItem("sambodhaya-" + k, JSON.stringify(v)); } catch (e) { quiet(e); } },
+  del(k) { try { localStorage.removeItem("sambodhaya-" + k); } catch (e) { quiet(e); } },
 };
 // Anonymous visit counts (netlify/functions/track.mjs), as in the 3D temple (src/world.js): which pages a visit opens,
 // whether it goes into the 3D temple, and whether a donation notice is sent (never the amount); never who the visitor
@@ -15,8 +17,8 @@ const store = {
 const track = (() => {
   const live = /(^|\.)sambodhaya\.netlify\.app$/.test(location.hostname) || /[?&]track\b/.test(location.search);
   if (!live || navigator.doNotTrack === "1" || navigator.globalPrivacyControl) return () => {};
-  let v = null; try { v = sessionStorage.getItem("sambodhaya-visit"); } catch (e) {}
-  if (!v || !/^[a-z0-9]{8,24}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); try { sessionStorage.setItem("sambodhaya-visit", v); } catch (e) {} }
+  let v = null; try { v = sessionStorage.getItem("sambodhaya-visit"); } catch (e) { quiet(e); }
+  if (!v || !/^[a-z0-9]{8,24}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); try { sessionStorage.setItem("sambodhaya-visit", v); } catch (e) { quiet(e); } }
   const t0 = performance.now(), sent = new Set(), q = [], sec = () => Math.round((performance.now() - t0) / 1000);
   const touch = matchMedia("(pointer: coarse)").matches, device = touch ? (Math.min(screen.width, screen.height) < 600 ? "phone" : "tablet") : "desktop";
   const flush = () => {
@@ -37,7 +39,7 @@ const UI = (th, en) => ({ th, en });
 
 /* ---------- sound: only ever started by the visitor ---------- */
 let ac = null;
-const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} return ac; };
+const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { quiet(e); } return ac; };
 function ringBell(muted) {
   const a = audio(); if (!a || muted) return;
   const t = a.currentTime;
@@ -58,7 +60,7 @@ function startCalm() {
   const g = a.createGain(); g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.18, a.currentTime + 2);
   src.connect(f).connect(g).connect(a.destination); src.start(); calm = { src, g };
 }
-function stopCalm() { if (!calm || !ac) return; const { src, g } = calm; g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.8); setTimeout(() => { try { src.stop(); } catch (e) {} }, 900); calm = null; }
+function stopCalm() { if (!calm || !ac) return; const { src, g } = calm; g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.8); setTimeout(() => { try { src.stop(); } catch (e) { quiet(e); } }, 900); calm = null; }
 function readAloud(text, lang) {
   try { const ss = window.speechSynthesis; if (!ss) return false; ss.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang === "th" ? "th-TH" : "en-US"; u.rate = lang === "th" ? 0.95 : 1; const v = ss.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith(lang)); if (v) u.voice = v; ss.speak(u); return true; } catch (e) { return false; }
 }
@@ -71,7 +73,7 @@ function playVoice(code, lang, text) {
   const fallback = () => { if (voiceEl === a) { voiceEl = null; readAloud(text, lang); } };
   a.onerror = fallback; a.play().catch(fallback);
 }
-function hush() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} if (voiceEl) { voiceEl.pause(); voiceEl = null; } stopCalm(); }
+function hush() { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { quiet(e); } if (voiceEl) { voiceEl.pause(); voiceEl = null; } stopCalm(); }
 
 /* ---------- labels: 📜 source · 📝 translation · 💡 explanation · 🕯️ not yet known ---------- */
 const KIND = {
@@ -1150,7 +1152,7 @@ function TreePage({ focus }) {
   const placed = placeLeaves(list);
   const leaf = placed.find((l) => l.id === sel);
   const pending = sel && state === "ok" && !leaf;
-  const pick = (id) => { setSel(id); try { history.replaceState(null, "", "#tree/" + id); } catch (e) {} };
+  const pick = (id) => { setSel(id); try { history.replaceState(null, "", "#tree/" + id); } catch (e) { quiet(e); } };
   const words = q.trim().toLowerCase();
   const found = words ? placed.filter((l) => [l.name, l.dedication, l.wish].some((s) => s && s.toLowerCase().includes(words))).slice(-40).reverse() : [];
   const count = (k) => placed.filter((l) => l.metal === k).length;

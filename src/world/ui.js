@@ -1,6 +1,7 @@
 // The temple's HTML on top of the 3D view: the dialog (one at a time, everything behind it out of reach while it is
 // open) and the small notes near the top of the screen (toasts). The elements are world.html's #dlg, #dlg-title,
 // #dlg-body and #toast; world.js hands the dialog what it needs once, with initDialog.
+import { quiet } from "./debug.js";
 
 export const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -15,7 +16,7 @@ let lastFocus = null;
 let opener = null; // which child opened the dialog (two players)
 export const dialogKid = () => opener;
 export function openDialog(title, html) {
-  lastFocus = document.activeElement; try { opener = deps.getKid(); } catch (e) {} // (a choice made in it is that child's; before the two-player code has loaded, nobody's)
+  lastFocus = document.activeElement; try { opener = deps.getKid(); } catch (e) { quiet(e); } // (a choice made in it is that child's; before the two-player code has loaded, nobody's)
   $("dlg-title").textContent = title; $("dlg-body").innerHTML = html; $("dlg").hidden = false;
   // everything behind it is out of reach while it is open (Tab stays in the dialog, screen readers stay in it)
   for (const el of document.body.children) if (el !== $("dlg") && !el.contains($("dlg")) && !el.inert) { el.inert = true; el.dataset.dlgInert = "1"; }

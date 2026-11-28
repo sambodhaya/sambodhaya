@@ -15,6 +15,7 @@ import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { createSound } from "./sound.js";
 import { bambooClump } from "./bamboo.js";
 import { read, write, settings, L, tx, txo } from "./world/settings.js";
+import { DEBUG, quiet } from "./world/debug.js";
 import { createTrack } from "./world/analytics.js";
 import { loadGlb, propLoader, loadProp, fitTo, fitModel, setAssetVersions, assetUrl } from "./world/assets.js";
 import { smooth, smooth as smoothT, inFloor, paveNoise, rockNoise, basisQuat } from "./world/math.js";
@@ -22,6 +23,9 @@ import { loadContent, setPageLanguage } from "./world/boot.js";
 import { $, esc, initDialog, dialogOpen, dialogKid, openDialog, closeDialog, toast } from "./world/ui.js";
 import { to2d, saveSpotData, returnURL, takeSpot } from "./world/spot.js";
 import { probe, probeFrame } from "./world/probe.js";
+import { onPath as onPathIn, offPaths } from "./world/paths.js";
+import { tickQuest, beginQuest, nextStep } from "./world/quests.js";
+import { createDog, DOG_LIE } from "./world/dog.js";
 
 /* ---------------- settings shared with the 2D site ---------------- */
 // (read, write, settings and the language, L, tx and txo: src/world/settings.js)
@@ -2654,7 +2658,7 @@ const leafTree = { list: [], placed: [], byId: new Map(), sel: null, label: null
   let time = 0, still = false;
   waterAnims.push((dt) => {
     time += dt;
-    const far = Math.hypot(player.x - T.x, player.z - T.z) > 60;
+    const far = fromPlayer(T) > 60;
     if (far && still) return; // out of sight: leave them hanging as they are
     const calm = settings.calmMotion, amp = calm ? 0 : 0.05 + 0.16 * windGust * windGust;
     for (const l of leafTree.placed) {
@@ -2765,13 +2769,12 @@ const gardenSpots = []; // (for ?debug checks)
 // and everything already standing, so nothing lands where people walk. Decorative only: skipped in light mode.
 {
   const taken = [];
-  const segDist = (x, z, p) => { const dx = p.x2 - p.x1, dz = p.z2 - p.z1, L2 = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((x - p.x1) * dx + (z - p.z1) * dz) / L2)); return Math.hypot(x - p.x1 - u * dx, z - p.z1 - u * dz); };
   const clear = (x, z, r, pathGap = 0.8) => {
     const d = Math.hypot(x, z);
     if (d < 16 + r + 1 || d > 72.5 - r) return false;                                   // the plaza; inside the wall
     if (x > -18 && x < 18 && z < -42) return false;                                     // the Practice Garden and the great Buddha's terrace
     if (Math.abs(x) < 6 + r && z > 13) return false;                                    // the entrance road and the alms row
-    for (const p of paths) if (segDist(x, z, p) < p.w / 2 + r + pathGap) return false;
+    if (!offPaths(paths, x, z, r + pathGap)) return false;
     for (const f of floors) { const lx = (x - f.x) * f.c - (z - f.z) * f.s, lz = (x - f.x) * f.s + (z - f.z) * f.c; if (Math.abs(lx) < f.hx + r + 1.2 && Math.abs(lz) < f.hz + r + 1.2) return false; }
     for (const b of blockers) { const lx = (x - b.x) * b.c - (z - b.z) * b.s, lz = (x - b.x) * b.s + (z - b.z) * b.c; if (Math.abs(lx) < b.hx + r + 0.6 && Math.abs(lz) < b.hz + r + 0.6) return false; }
     for (const c of colliders) if (Math.hypot(x - c.x, z - c.z) < c.r + r + 0.6) return false;
@@ -2833,12 +2836,11 @@ const gardenSpots = []; // (for ?debug checks)
 // gets fewer, simpler tufts and no flowers.
 {
   let seed = 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // the same planting every time
-  const segDist = (x, z, p) => { const dx = p.x2 - p.x1, dz = p.z2 - p.z1, L2 = dx * dx + dz * dz || 1; const u = Math.max(0, Math.min(1, ((x - p.x1) * dx + (z - p.z1) * dz) / L2)); return Math.hypot(x - p.x1 - u * dx, z - p.z1 - u * dz); };
   const lawn = (x, z, r) => {                                                             // a free patch of lawn inside the wall
     const d = Math.hypot(x, z);
     if (d < 16.6 + r || d > 74.8 - r) return false;
     if (Math.hypot(x, z + 55.5) < 6.2 + r || (Math.abs(x) < 12 && z < -57.5)) return false; // the waterfall's pool and cliff
-    for (const p of paths) if (segDist(x, z, p) < p.w / 2 + 0.25 + r) return false;
+    if (!offPaths(paths, x, z, 0.25 + r)) return false;
     for (const f of floors) { const lx = (x - f.x) * f.c - (z - f.z) * f.s, lz = (x - f.x) * f.s + (z - f.z) * f.c; if (Math.abs(lx) < f.hx + 0.4 + r && Math.abs(lz) < f.hz + 0.4 + r) return false; }
     for (const b of blockers) { const lx = (x - b.x) * b.c - (z - b.z) * b.s, lz = (x - b.x) * b.s + (z - b.z) * b.c; if (Math.abs(lx) < b.hx + 0.2 + r && Math.abs(lz) < b.hz + 0.2 + r) return false; }
     for (const q of ponds) if (Math.hypot(x - q.x, z - q.z) < q.r + 1.0 + r) return false;
@@ -3231,8 +3233,8 @@ function incenseBundle() { // three sticks and a lotus bud, held together
   return g;
 }
 function meritHere() {
-  for (const a of altars) if (Math.hypot(player.x - a.near.x, player.z - a.near.z) < 1.1) return { kind: "offer", near: a.near, far: a.far, faceYaw: a.faceYaw, altar: a };
-  if (gildImage.near && Math.hypot(player.x - gildImage.near.x, player.z - gildImage.near.z) < 1.1) return { kind: "gild", near: gildImage.near, far: gildImage.far, faceYaw: gildImage.faceYaw };
+  for (const a of altars) if (fromPlayer(a.near) < 1.1) return { kind: "offer", near: a.near, far: a.far, faceYaw: a.faceYaw, altar: a };
+  if (gildImage.near && fromPlayer(gildImage.near) < 1.1) return { kind: "gild", near: gildImage.near, far: gildImage.far, faceYaw: gildImage.faceYaw };
   return null;
 }
 function startMerit(here) {
@@ -3518,12 +3520,12 @@ function putCanBack() { can.held = false; can.t = -1; can.w = can.tilt = 0; can.
 // the nearest plant not yet watered, within reach
 function potHere() {
   let best = null;
-  waterPots.forEach((p, i) => { if (can.watered.has(i)) return; const d = Math.hypot(player.x - p.x, player.z - p.z); if (d < 1.7 && (!best || d < best.d)) best = { i, d }; });
+  waterPots.forEach((p, i) => { if (can.watered.has(i)) return; const d = fromPlayer(p); if (d < 1.7 && (!best || d < best.d)) best = { i, d }; });
   return best;
 }
 function startWater(i) {
   const p = waterPots[i]; if (!p || can.t >= 0 || kraap.t >= 0 || alms.t >= 0) return;
-  const d = Math.hypot(player.x - p.x, player.z - p.z) || 1;
+  const d = fromPlayer(p) || 1;
   can.plant = i; can.stand = { x: p.x + (player.x - p.x) / d * 1.2, z: p.z + (player.z - p.z) / d * 1.2 };
   can.faceYaw = Math.atan2(p.x - can.stand.x, p.z - can.stand.z); can.t = 0; can.spill = 0; can.splash = 0; wai.t = -1;
   if (player.mixer) playClip("idle", 0.4);
@@ -3939,7 +3941,7 @@ function catStep(dt) {
     else {
       const dx = goal.x - cat.x, dz = goal.z - cat.z, d = Math.hypot(dx, dz);
       // someone in her way: she waits
-      const block = Math.hypot(player.x - cat.x, player.z - cat.z) < 1.1 || (dog.obj.visible && Math.hypot(dog.x - cat.x, dog.z - cat.z) < 1.2);
+      const block = fromPlayer(cat) < 1.1 || (dog.obj.visible && Math.hypot(dog.x - cat.x, dog.z - cat.z) < 1.2);
       if (d < 0.08) {
         cat.route.shift();
         if (goal.home) { cat.yaw = cat.home.yaw; cat.state = "sleep"; cat.t = 0; cat.wakeAt = 50 + Math.random() * 70; catShow("sleep"); }
@@ -3967,7 +3969,7 @@ function catStep(dt) {
 // petting her: he kneels facing her, close enough to reach her back
 const CAT_PLACE = { id: "cat", icon: "🐈", th: "ลูบแมว", en: "Pet the cat", sub: ["แมววัด นั่งให้ลูบ", "The temple cat likes it"] };
 const CAT_PET_D = 1.05;
-function catNear() { return cat.cur && Math.hypot(player.x - cat.x, player.z - cat.z) < 1.9 && !(pet.who === "cat" && pet.phase); }
+function catNear() { return cat.cur && fromPlayer(cat) < 1.9 && !(pet.who === "cat" && pet.phase); }
 function startPetCat() {
   if (animalTaken("cat")) return;
   if (petBusy() || !cat.cur) return;
@@ -4064,7 +4066,7 @@ function birdsStep(dt) {
       if (roost) { b.state = "perch"; b.perch = 1e9; continue; }
       if (shelter) { const tr = edgeTrees[Math.floor(Math.random() * edgeTrees.length)]; fly(b, [tr[0], tr[1]], 6.5 + Math.random() * 2); continue; }
       // someone close: up they go, to a tree
-      const dp = Math.hypot(player.x - b.x, player.z - b.z), dd = Math.hypot(dog.x - b.x, dog.z - b.z);
+      const dp = fromPlayer(b), dd = Math.hypot(dog.x - b.x, dog.z - b.z);
       if (dp < (keys.ShiftLeft || keys.ShiftRight ? 6 : 3.6) || dd < 2.4) {
         const tr = edgeTrees.length ? edgeTrees[Math.floor(Math.random() * edgeTrees.length)] : [b.x + 20, b.z];
         fly(b, [tr[0] + (Math.random() - 0.5) * 3, tr[1] + (Math.random() - 0.5) * 3], 6.5 + Math.random() * 2);
@@ -4105,7 +4107,7 @@ function birdsStep(dt) {
       b.perch -= dt;
       if (roost || shelter) b.perch = Math.max(b.perch, 1);
       else if (b.perch > 1e8) { b.perch = Math.random() * 6; }
-      if (b.perch <= 0) { const [x, z] = birdHome(b, true); if (Math.hypot(player.x - x, player.z - z) > 8) fly(b, [x, z], 0.03); else b.perch = 3; }
+      if (b.perch <= 0) { const [x, z] = birdHome(b, true); if (fromPlayerXZ(x, z) > 8) fly(b, [x, z], 0.03); else b.perch = 3; }
     }
     b.g.position.set(b.x, b.y, b.z); b.g.rotation.y = b.yaw;
   }
@@ -4392,13 +4394,7 @@ const sound = createSound({ high: HIGH });
   }
   sound.setDaylight(night.d);
 }
-const onPath = (x, z) => {
-  if (Math.hypot(x, z) < 16) return true;
-  return paths.some(({ x1, z1, x2, z2, w }) => {
-    const dx = x2 - x1, dz = z2 - z1, L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / L2));
-    return Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz)) < w / 2;
-  });
-};
+const onPath = (x, z) => onPathIn(paths, x, z); // (src/world/paths.js)
 addEventListener("visibilitychange", () => { if (document.hidden) sound.pause(); else sound.resume(); });
 
 /* ---------------- avatars ---------------- */
@@ -4461,6 +4457,9 @@ function blockyAvatar(cfg, faceImg) {
 }
 
 let player = { obj: new THREE.Group(), x: 0, z: 93, y: 0, vy: 0, yaw: Math.PI, model: null, mixer: null, clips: {}, current: null, vrm: null };
+// how far (on the ground) the player - the child being steered, in two-player too - is from a thing {x, z} or a point
+function fromPlayerXZ(x, z) { return Math.hypot(player.x - x, player.z - z); }
+function fromPlayer(a) { return fromPlayerXZ(a.x, a.z); }
 scene.add(player.obj);
 function setModel(obj, mixerClips) {
   if (player.model) player.obj.remove(player.model);
@@ -4653,199 +4652,18 @@ function loadModelFile(file, done) {
   }, undefined, (err) => { URL.revokeObjectURL(url); done(err); });
 }
 
-/* ---------------- the temple dog (scripted guide, not an AI) ---------------- */
-const dog = { obj: new THREE.Group(), x: 3, z: 90, y: 0, yaw: Math.PI };
-{
-  const fur = M(0xd9a35a), light = M(0xf3d29c), dark = M(0x3a2414), collar = M(0x3f8f5a);
-  const b = (geo, m, x, y, z) => { const mm = new THREE.Mesh(geo, m); mm.position.set(x, y, z); mm.castShadow = true; dog.obj.add(mm); return mm; };
-  b(new THREE.BoxGeometry(0.9, 0.8, 1.6), fur, 0, 0.95, 0);
-  [[-0.3, 0.55], [0.3, 0.55], [-0.3, -0.55], [0.3, -0.55]].forEach(([x, z]) => b(new THREE.BoxGeometry(0.28, 0.6, 0.28), fur, x, 0.3, z));
-  b(new THREE.BoxGeometry(0.8, 0.75, 0.75), fur, 0, 1.6, 0.85);
-  b(new THREE.BoxGeometry(0.5, 0.35, 0.4), light, 0, 1.45, 1.3);
-  b(new THREE.BoxGeometry(0.16, 0.12, 0.08), dark, 0, 1.58, 1.52);
-  [-0.22, 0.22].forEach((x) => b(new THREE.BoxGeometry(0.1, 0.1, 0.05), dark, x, 1.78, 1.24));
-  [-0.42, 0.42].forEach((x) => b(new THREE.BoxGeometry(0.15, 0.5, 0.35), M(0xb07a3a), x, 1.75, 0.8));
-  b(new THREE.BoxGeometry(0.85, 0.12, 0.8), collar, 0, 1.25, 0.85);
-  b(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 10), MAT.gold, 0, 1.12, 1.25).rotation.x = Math.PI / 2;
-  dog.tail = b(new THREE.BoxGeometry(0.18, 0.18, 0.7), fur, 0, 1.25, -1);
-  dog.tail.rotation.x = -0.6;
-  dog.obj.visible = settings.guide !== false;
-  scene.add(dog.obj);
-  // the temple dog from the entrance artwork, as a 3D model (the block dog stays if it can't load)
-  // The temple dog with a skeleton and real dog clips (dog-rig.glb: the classic model, rigged with the skeleton and
-  // clips of Jack, the author's terrier; built by .dev/dogrig). If it can't load, the unrigged model walks by shader.
-  loadGlb(propLoader, "assets/models/dog-rig.glb").then((g) => {
-    if (!g) { loadClassicDog(); return; }
-    const obj = g.scene;
-    dog.obj.children.forEach((c) => { c.visible = false; });
-    obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
-    dog.lids = addLids(obj, "dog-rig");
-    const m = fitTo(obj, 1.7); // (faces +z already)
-    dog.obj.add(m); dog.model = m;
-    const mixer = new THREE.AnimationMixer(obj), A = {};
-    g.animations.forEach((c) => { const a = mixer.clipAction(c); if (/_(down|up)$|^(shake|head_tilt|yawn|stretch|give_paw|greeting|sit_scratch)$/.test(c.name)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } A[c.name] = a; });
-    const B = {}; obj.traverse((o) => { if (o.isBone) B[o.name] = o; });
-    dog.rig = { mixer, A, B, pose: "stand", cur: null, busy: 0, then: null, act: null, actT: 0, easeT: 0, nextAct: 3, mesh: obj.getObjectByProperty("isSkinnedMesh", true) };
-    dog.obj.updateMatrixWorld(true); dogCrown();
-    dogPlay("idle", 0);
-  });
-}
-function loadClassicDog() {
-  loadProp("dog").then((src) => {
-    if (!src) return;
-    dog.obj.children.forEach((c) => { c.visible = false; });
-    src.traverse((o) => {
-      if (!o.isMesh) return;
-      o.castShadow = true; o.receiveShadow = true;
-      // the model has no skeleton, so the walk is done on the graphics card (its shadow walks too)
-      o.material = o.material.clone(); animateDog(o.material);
-      o.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); animateDog(o.customDepthMaterial);
-    });
-    dog.lids = addLids(src, "dog");
-    const m = fitTo(src, 1.7); m.rotation.y = -Math.PI / 2; // the model faces sideways; turn it to walk head-first
-    dog.obj.add(m); dog.model = m;
-  });
-}
-// What the rigged dog does. Where it goes is decided as before (following him, sitting through ceremonies, waiting
-// outside the shrine halls, being petted); the rig shows it, and when he stands still nearby the dog is at ease and
-// goes about a dog's own business, more relaxed the longer he stays: it looks about, sniffs, yawns, stretches, shakes,
-// tilts its head, now and then chases its tail; then sits (and scratches), lies down, and in the end rolls onto its
-// side or its back, or dozes. It drinks when it is at the edge of a pond, greets him when he comes back after a while,
-// may roll onto its back for him after being petted, and sleeps in its bed in the kuti when he is there (or at night
-// near it). Each lying or sitting pose has its own way down and up; a dog that is down gets up before it walks.
-const DOG_WALK = 2.19, DOG_TROT = 4.89, DOG_RUN = 9.5; // world units a second at which the walk, trot and run keep the paws planted
-const DOG_POSES = { sit: ["sit_down", "sit", "sit_up"], lie: ["lie_down", "lie", "lie_up"], sleep: ["lie_down", "sleep", "lie_up"], belly: ["belly_down", "belly", "belly_up"], side: ["side_down", "side", "side_up"], bow: ["play_bow_down", "play_bow", "play_bow_up"] };
-function dogPlay(name, fade = 0.25) {
-  const R = dog.rig, a = R && R.A[name]; if (!a) return false; if (R.cur === a) return true;
-  a.reset().setEffectiveWeight(1).play();
-  if (R.cur) R.cur.crossFadeTo(a, fade, false); else a.fadeIn(fade);
-  R.cur = a; R.busy = a.loop === THREE.LoopOnce ? a.getClip().duration - 0.05 : 0;
-  return true;
-}
-// a standing activity: a clip for a while (a one-off clip lasts as long as it takes)
-function dogAct(name, secs) { const R = dog.rig; if (!R.A[name]) return; R.act = name; R.actT = secs || (R.A[name].loop === THREE.LoopOnce ? R.A[name].getClip().duration : 3); dogPlay(name, 0.3); }
-const dogHolds = () => dog.rig && (dog.rig.pose !== "stand" || dog.rig.busy > 0 || dog.rig.hold > 0); // down, getting up, or greeting: not yet ready to walk
-function dogEasePick(R) {
-  const t = R.easeT, calm = settings.calmMotion, r = Math.random();
-  const nearWater = ponds.some((p) => Math.abs(Math.hypot(dog.x - p.x, dog.z - p.z) - p.r) < 1.3);
-  if (R.pose === "stand") {
-    if (nearWater && r < 0.5) { const p = ponds.find((q) => Math.abs(Math.hypot(dog.x - q.x, dog.z - q.z) - q.r) < 1.3); dog.yaw = Math.atan2(p.x - dog.x, p.z - dog.z); dogAct("drink", 5); return 6; }
-    if (t > 26) { R.easePose = calm ? "lie" : r < 0.45 ? "lie" : r < 0.75 ? "side" : r < 0.9 ? "belly" : "sleep"; return 8; }
-    if (t > 14 && r < 0.6) { R.easePose = "sit"; return 6 + Math.random() * 6; }
-    const pick = calm ? ["look_around", "sniff", "yawn"] : ["look_around", "sniff", "sniff", "yawn", "stretch", "shake", "head_tilt", "chase_tail"];
-    const a = pick[Math.floor(Math.random() * pick.length)];
-    if (a === "chase_tail" && Math.random() < 0.6) { dogAct("look_around", 4); return 5; } // (rarely)
-    dogAct(a, a === "look_around" ? 4 + Math.random() * 3 : a === "sniff" ? 4 : a === "chase_tail" ? 4 : 0);
-    return (R.actT || 3) + 1.5 + Math.random() * 3;
-  }
-  if (R.pose === "sit") { if (!calm && r < 0.35 && R.A.sit_scratch) { dogPlay("sit_scratch", 0.2); R.then = "sit"; return 7; } if (t > 26) { R.easePose = r < 0.5 ? "lie" : "side"; return 8; } return 5; }
-  if (R.pose === "lie" && t > 45 && r < 0.5) { R.easePose = "sleep"; return 20; }
-  return 8;
-}
-function dogRigStep(dt, speed) {
-  const R = dog.rig; if (!R) return;
-  R.busy = Math.max(0, R.busy - dt); R.hold = Math.max(0, (R.hold || 0) - dt);
-  if (dog.greet && (dog.greetT = (dog.greetT || 0) + dt) > 12) { dog.greet = 0; dog.greetT = 0; } // (it never reached him)
-  // just petted: now and then it rolls onto its back for a belly rub
-  const petNow = pet.who === "dog" ? pet.phase : null;
-  if (R.petWas === "on" && !petNow && !settings.calmMotion && Math.random() < 0.5) { R.easePose = "belly"; R.easeT = Math.max(R.easeT, 20); R.nextAct = 6; R.bellyFor = 10; }
-  R.petWas = petNow;
-  if (R.bellyFor > 0 && (R.bellyFor -= dt) <= 0 && R.easePose === "belly") { R.easePose = "stand"; R.nextAct = 3; }
-  // where it is: its bed (it lies a little higher, on the cushion)
-  const bed = dog.bedAt && Math.hypot(dog.x - dog.bedAt.x, dog.z - dog.bedAt.z) < 0.5;
-  // the pose it should be in
-  let want = "stand";
-  if (speed > 0.5) want = "stand";
-  else if (dogAnim.lie.value > 0.5) want = R.lieKind || (R.lieKind = Math.random() < 0.5 && !settings.calmMotion ? "belly" : "lie"); // after petting: down, or onto its back
-  else if (dogAnim.sit.value > 0.5) want = "sit";
-  else if (bed) want = "sleep";
-  else if (dog.wantGo) want = "stand";
-  else if (dog.atEase) want = R.easePose || "stand";
-  if (dogAnim.lie.value < 0.2) R.lieKind = null;
-  if (!dog.atEase) { R.easeT = 0; R.easePose = null; R.nextAct = 2 + Math.random() * 3; }
-  if (!R.busy) {
-    if (R.then) { dogPlay(R.then, 0.2); R.then = null; }
-    else if (want !== R.pose) {
-      if (R.pose !== "stand" && want !== "stand" && DOG_POSES[R.pose][0] === DOG_POSES[want][0]) { dogPlay(DOG_POSES[want][1], 1.2); R.pose = want; } // (lying to dozing: it just settles)
-      else if (R.pose !== "stand") { dogPlay(DOG_POSES[R.pose][2], 0.2); R.pose = "stand"; R.then = null; }
-      else { dogPlay(DOG_POSES[want][0], 0.2); R.then = DOG_POSES[want][1]; R.pose = want; R.act = null; }
-    } else if (R.pose === "stand") {
-      if (speed > 0.5) { R.act = null; dogPlay(speed > DOG_RUN * 0.8 ? "run" : speed > 3.6 ? "trot" : "walk", 0.2); }
-      else if (dog.greet && Math.hypot(player.x - dog.x, player.z - dog.z) < 7.5) { dog.greet = 0; R.hold = 2.4; R.act = null; if (settings.calmMotion) dogAct("wag", 2); else if (Math.random() < 0.5) dogAct("happy_dance", 2.4); else { dogPlay("play_bow_down", 0.2); R.then = "play_bow_up"; } }
-      else if (R.act && (R.actT -= dt) > 0) { /* busy with it */ }
-      else { R.act = null; dogPlay("idle", 0.35); }
-    }
-  }
-  // at ease: a new activity now and then
-  if (dog.atEase && speed <= 0.5 && !R.busy && !R.act) { R.easeT += dt; if ((R.nextAct -= dt) <= 0) R.nextAct = dogEasePick(R); }
-  else if (dog.atEase) R.easeT += dt;
-  if (R.cur === R.A.walk) R.cur.timeScale = THREE.MathUtils.clamp(speed / DOG_WALK, 0.6, 1.8);
-  else if (R.cur === R.A.trot) R.cur.timeScale = THREE.MathUtils.clamp(speed / DOG_TROT, 0.7, 2.0);
-  else if (R.cur === R.A.run) R.cur.timeScale = THREE.MathUtils.clamp(speed / DOG_RUN, 0.7, 1.6);
-  else if (R.cur) R.cur.timeScale = 1;
-  if (dog.lids) dog.lids.want = R.pose === "sleep" || (R.pose === "side" && R.easeT > 40) ? 1 : 0;
-  dog.model.position.y = bed ? 0.22 : 0;
-  R.mixer.update(dt * (settings.calmMotion ? 0.85 : 1));
-}
-
-// A trotting walk for the dog model. In the model's own space the head points to +x, it stands
-// from y = -0.63 (paws) to 0.63 (ears), front legs sit near x = 0.6, back legs near x = -0.3 and the
-// tail curls up behind x = -0.55. Diagonal legs swing together; the tail wags slowly and widely, a little faster when walking.
-const dogAnim = { phase: { value: 0 }, walk: { value: 0 }, time: { value: 0 }, wag: { value: 1 }, wagPhase: { value: 0 }, sit: { value: 0 }, lie: { value: 0 }, nuzzle: { value: 0 } };
-function animateDog(mat) {
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uPhase = dogAnim.phase; sh.uniforms.uWalk = dogAnim.walk; sh.uniforms.uTime = dogAnim.time; sh.uniforms.uWag = dogAnim.wag; sh.uniforms.uWagPhase = dogAnim.wagPhase; sh.uniforms.uSit = dogAnim.sit; sh.uniforms.uLie = dogAnim.lie; sh.uniforms.uNuzzle = dogAnim.nuzzle;
-    sh.vertexShader = "uniform float uPhase, uWalk, uTime, uWag, uWagPhase, uSit, uLie, uNuzzle;\n" + sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
-      {
-        const float HIP = -0.1, FEET = -0.634;
-        float below = max(HIP - transformed.y, 0.0);                    // how far under the hip
-        float legW = clamp(below / (HIP - FEET), 0.0, 1.0);
-        float front = step(0.2, transformed.x), left = step(0.0, transformed.z);
-        float off = 3.14159 * abs(front - left);                        // trot: diagonal pairs move together
-        transformed.x += below * 0.5 * sin(uPhase + off) * uWalk;        // swing forward and back
-        transformed.y += 0.07 * legW * legW * max(0.0, cos(uPhase + off)) * uWalk; // lift the paw on the way forward
-        float tailW = clamp((-0.5 - transformed.x) / 0.4, 0.0, 1.0) * smoothstep(-0.15, 0.1, transformed.y);
-        transformed.z += sin(uWagPhase) * mix(0.24, 0.32, uWalk) * tailW * tailW * uWag; // an unhurried, wide wag
-        float headW = smoothstep(0.35, 0.6, transformed.x) * smoothstep(0.0, 0.3, transformed.y);
-        transformed.y += sin(uPhase * 2.0) * 0.025 * uWalk * headW;
-        // nuzzling: the head pushes up into the stroking hand
-        transformed.y += (0.5 + 0.5 * sin(uTime * 5.0)) * 0.05 * uNuzzle * headW;
-        transformed.x += (0.5 + 0.5 * sin(uTime * 5.0)) * 0.02 * uNuzzle * headW;
-        // lying down: the body comes down to the ground, the front legs reach forward and the hind legs fold back
-        // flat beside it; the head stays up
-        if (uLie > 0.0) {
-          float drop = (HIP - FEET) * 0.85 * uLie * (1.0 - 0.6 * headW);
-          transformed.y = max(FEET + 0.012, transformed.y - drop);
-          transformed.x += legW * mix(-0.22, 0.32, front) * uLie;
-          transformed.z *= 1.0 + 0.12 * legW * uLie;
-        }
-        // sitting: the body tips back around the front paws so the haunches come down to the ground;
-        // the front legs stay upright (less tip toward the paws); each hind leg folds under the haunch, its
-        // paw resting flat on the ground in front of it (rather than being tipped into the ground)
-        if (uSit > 0.0) {
-          float th = 0.5 * uSit * (1.0 - front * legW);
-          float cs = cos(th), sn = sin(th);
-          if (front < 0.5 && legW > 0.0) {
-            vec2 hv = vec2(transformed.x - 0.6, HIP - FEET);                  // where the tipped body puts this leg's hip
-            float hx = 0.6 + hv.x * cs - hv.y * sn, hy = FEET + hv.x * sn + hv.y * cs;
-            float fx = hx + legW * 0.34, fy = max(FEET + 0.03, mix(max(hy, FEET + 0.1), FEET + 0.035, legW)); // folded forward
-            transformed.x = mix(transformed.x, fx, uSit);
-            transformed.y = mix(transformed.y, fy, uSit);
-          } else {
-            vec2 dv = vec2(transformed.x - 0.6, transformed.y - FEET);
-            transformed.x = 0.6 + dv.x * cs - dv.y * sn;
-            transformed.y = max(FEET + 0.01, FEET + dv.x * sn + dv.y * cs);
-          }
-        }
-      }`);
-  };
-}
+/* ---------------- the temple dog (scripted guide, not an AI): src/world/dog.js ---------------- */
+const { dog, dogAnim, dogHolds, dogStep } = createDog({
+  scene, M, MAT, ponds, novice, salas, night, PAVING, DOG_WAITS, dogKeepOut, insideHall, groundAt, onPath, collide, fromPlayer, fromPlayerXZ,
+  addLids, dogCrown, kraapState,
+  now: () => ({ player, camYaw, sit, kraap, alms, feed, merit, pet }), // (these change: two players, each ceremony)
+});
 
 /* ---------------- petting the dog (and the cat, below) ---------------- */
 // The dog is always at his side, so petting it is asked for (the 🐾 button, P, or from the dog's own panel):
 // it comes and sits in front of him, facing him; he strokes its head from the front while it wags hard and nuzzles up into his
 // hand; then it gets up and follows him again. Walking off calls it off.
-const DOG_PET_D = 1.15, DOG_LIE = 4.5;
+const DOG_PET_D = 1.15;
 const PET_REACH_RIG = 0.55, PET_SIDE_RIG = 0.4; // the rigged dog: its crown at least this far in front of him, and this far to one side
 const PET_REACH = 0.45, PET_RIGHT = 0.1, PET_TOES = 0.2, PET_BODY = 0.3; // stroking the dog: its head this far in front of him and this far to his right; his feet this far from its body
 let pet = { who: null, phase: null, t: 0, yaw: 0, spot: null };
@@ -4874,7 +4692,7 @@ function petStep(dt) {
       pet.phase = "on"; startKneelingOffering({ kind: "pet", near: at, far: at, faceYaw: fy, stand: true, hand, lean: dog.rig ? 0.1 + (R - PET_REACH_RIG) * 0.5 : 0.22 + (R - PET_REACH) * 0.6 }); // (further off, he leans further over)
     }
   } else if (pet.phase === "after") {
-    if (pet.t > DOG_LIE + 1.2 || Math.hypot(player.x - dog.x, player.z - dog.z) > 5) pet.phase = null;
+    if (pet.t > DOG_LIE + 1.2 || fromPlayer(dog) > 5) pet.phase = null;
   }
 }
 function petDone() {
@@ -5630,15 +5448,15 @@ function monksNear() {
   if (novice.n && novice.n.holder.visible) list.push(novice.n.holder.position);
   if (almsScene.on) almsMonks.forEach((m) => list.push({ x: m.x, z: m.z }));
   let best = null, bd = WAI_MONK_NEAR;
-  for (const p of list) { const d = Math.hypot(player.x - p.x, player.z - p.z); if (d < bd) { bd = d; best = { x: p.x, z: p.z }; } }
+  for (const p of list) { const d = fromPlayer(p); if (d < bd) { bd = d; best = { x: p.x, z: p.z }; } }
   return best;
 }
 function waiLevelHere() {
   for (const b of buddhaImages) {
-    if (insideHall(player.x, player.z) && Math.hypot(player.x - b.x, player.z - b.z) < Math.max(b.hall.W, b.hall.D)) return { level: "buddha", face: b };
+    if (insideHall(player.x, player.z) && fromPlayer(b) < Math.max(b.hall.W, b.hall.D)) return { level: "buddha", face: b };
   }
   const m = monksNear(); if (m) return { level: "buddha", face: m };
-  const c = salas.care; if (c && insideHall(player.x, player.z) && Math.hypot(player.x - c.g.position.x, player.z - c.g.position.z) < Math.max(c.W, c.D) / 2 + 1) return { level: "elder" };
+  const c = salas.care; if (c && insideHall(player.x, player.z) && fromPlayer(c.g.position) < Math.max(c.W, c.D) / 2 + 1) return { level: "elder" };
   return { level: "peer" };
 }
 function startWai() {
@@ -6525,7 +6343,7 @@ function showPhoto(blob) {
   const d = new Date(), p2 = (n) => String(n).padStart(2, "0");
   const name = `sambodhaya-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.jpg`;
   lastPhoto = { url: URL.createObjectURL(blob), file: new File([blob], name, { type: "image/jpeg" }), name };
-  let canShare = false; try { canShare = !!(navigator.canShare && navigator.canShare({ files: [lastPhoto.file] })); } catch (e) {}
+  let canShare = false; try { canShare = !!(navigator.canShare && navigator.canShare({ files: [lastPhoto.file] })); } catch (e) { quiet(e); }
   openDialog(tx("📷 ภาพของฉัน", "📷 My photo"), `<img class="photo-img" src="${lastPhoto.url}" alt="${esc(tx("ภาพที่ถ่ายในวัด", "A photo taken in the temple"))}">
     <p class="quiet">${esc(tx("ภาพนี้อยู่ในเครื่องนี้เท่านั้น ไม่ได้ส่งไปที่ไหน", "This photo stays on this device; nothing is sent anywhere."))}</p>
     <div class="row"><a class="btn" href="${lastPhoto.url}" download="${name}">💾 ${esc(tx("บันทึก", "Save"))}</a>${canShare ? `<button class="chip" data-photo-share>📤 ${esc(tx("แชร์", "Share"))}</button>` : ""}<button class="chip" data-close>${esc(tx("ถ่ายต่อ", "Keep taking photos"))}</button></div>`);
@@ -6772,7 +6590,7 @@ const isUnder = (o, root) => { for (; o; o = o.parent) if (o === root) return tr
 // outdoors, walking up to a thing that has a card
 function infoNear() {
   let best = null;
-  for (const c of INFO) { if (!c.near || (c.when && !c.when())) continue; const d = Math.hypot(player.x - c.x, player.z - c.z); if (d < c.near && (!best || d < best.d)) best = { id: c.id, d }; }
+  for (const c of INFO) { if (!c.near || (c.when && !c.when())) continue; const d = fromPlayer(c); if (d < c.near && (!best || d < best.d)) best = { id: c.id, d }; }
   return best;
 }
 /* ---------------- morning mist ---------------- */
@@ -6972,7 +6790,7 @@ const MEDI_PLAN = {
   3: [["bell", 2.5], [1, 4], [2, 6], [3, 6], [4, 30], [5, 25], [4, 30], [6, 25], [7, 20], [8, 1.5], ["bell", 4]],
 };
 const medi = { on: false, plan: null, i: 0, next: 0, t: 0 };
-const mediPlace = () => { const g = PLACES.find((p) => p.id === "garden"); return insideHall(player.x, player.z) || (g && Math.hypot(player.x - g.pos[0], player.z - g.pos[1]) < g.r); };
+const mediPlace = () => { const g = PLACES.find((p) => p.id === "garden"); return insideHall(player.x, player.z) || (g && fromPlayerXZ(g.pos[0], g.pos[1]) < g.r); };
 const mediReady = () => sit.on && sit.w > 0.9 && kraap.t < 0 && !fold.on && mediPlace();
 function startMedi(min) {
   if (!mediReady() || medi.on) return;
@@ -7036,7 +6854,7 @@ function foldedLotus(folded) {
     const b = add(new THREE.SphereGeometry(0.045, 10, 8), lotusMat, (i - 1.5) * 0.09, 0.06, dz, tray, false); b.scale.set(1, 1, 1.7); b.rotation.y = a * 0.2;
   });
 }
-function foldHere() { return fold.spot && !fold.on && !heldElsewhere("fold") && Math.hypot(player.x - fold.spot.x, player.z - fold.spot.z) < 1.3; }
+function foldHere() { return fold.spot && !fold.on && !heldElsewhere("fold") && fromPlayer(fold.spot) < 1.3; }
 function startFold() {
   if (fold.on || kraap.t >= 0 || alms.t >= 0 || merit.t >= 0) return;
   putBroomBack(); putCanBack(); wai.t = -1;
@@ -7146,26 +6964,21 @@ function hint(k) { if (hintShown[k]) return; hintShown[k] = true; toast(`💡 ${
 function questEvent(ev) {
   track("w_act"); // (the first thing done, of any kind)
   const st = STAMPS.find((x) => x.ev === ev); if (st) stamp(st.id);
-  const q = questOf(questState.active); if (!q) return;
-  const ticks = questState.ticks[q.id] || (questState.ticks[q.id] = []), i = q.steps.findIndex((s) => s.ev === ev);
-  if (i < 0 || ticks.includes(i)) return;
-  ticks.push(i); const s = q.steps[i];
+  const r = tickQuest(questState, QUESTS, ev); if (!r) return; // (src/world/quests.js)
+  const { quest: q, step: s } = r;
   toast(`<strong>✓ ${esc(tx(...s.t))}</strong><br>${esc(tx(...s.why))}`, 8);
-  if (ticks.length === q.steps.length) {
-    if (!questState.done.includes(q.id)) questState.done.push(q.id);
+  if (r.done) {
     if (q.id === "welcome") { track("welcome_done"); setTimeout(openWelcomeEnd, 3500); }
     toast(`🌸 <strong>${esc(tx("ทำภารกิจสำเร็จแล้ว:", "Quest complete:"))} ${esc(tx(...q.name))}</strong><br>${esc(tx("อนุโมทนาสาธุ ลองภารกิจอื่นได้ที่ปุ่ม 📜", "Well done. Try another quest with the 📜 button."))}`, 9);
-    questState.active = null;
   }
-  else if (q.id === "welcome") { track("welcome_" + ticks.length); setTimeout(guideWelcome, 2500); }
+  else if (q.id === "welcome") { track("welcome_" + r.count); setTimeout(guideWelcome, 2500); }
   saveQuests(); renderQuest();
 }
-function startQuest(id) { questState.active = id; questState.ticks[id] = []; saveQuests(); renderQuest(); if (id === "welcome") setTimeout(guideWelcome, 800); }
+function startQuest(id) { beginQuest(questState, id); saveQuests(); renderQuest(); if (id === "welcome") setTimeout(guideWelcome, 800); }
 // the welcome: lights the way to its next step, and at the end says what else there is to do
 function guideWelcome() {
-  const q = questOf("welcome"), ticks = questState.ticks.welcome || [];
   if (questState.active !== "welcome") return;
-  const s = q.steps.find((x, i) => !ticks.includes(i)); if (s && s.at) lightPath(s.at());
+  const s = nextStep(questState, questOf("welcome")); if (s && s.at) lightPath(s.at());
 }
 function startWelcome() {
   write("welcomed", true); track("welcome_start"); startQuest("welcome");
@@ -7245,7 +7058,7 @@ function stamp(id) {
 function passportStep() {
   for (const s of STAMPS) {
     if (stamps.has(s.id)) continue;
-    if (s.on ? s.on() : s.at && Math.hypot(player.x - s.at[0], player.z - s.at[1]) < s.r) stamp(s.id);
+    if (s.on ? s.on() : s.at && fromPlayerXZ(s.at[0], s.at[1]) < s.r) stamp(s.id);
   }
 }
 function openPassport() {
@@ -7282,15 +7095,15 @@ function questsStep(dt) {
   if (t && kraap.t < 0 && !sit.on) hint("stoop");
   // running in a hall or near the monks
   if (stoop.lastX != null && dt > 0) {
-    const v = Math.hypot(player.x - stoop.lastX, player.z - stoop.lastZ) / dt;
+    const v = fromPlayerXZ(stoop.lastX, stoop.lastZ) / dt;
     if (v > 4.2 && v < 15 && (insideHall(player.x, player.z) || monksNear())) hint("run"); // (not a jump to another place)
   }
   stoop.lastX = player.x; stoop.lastZ = player.z;
   if (backWatch) {
     backWatch.t += dt;
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw), dx = backWatch.img.x - player.x, dz = backWatch.img.z - player.z, d = Math.hypot(dx, dz) || 1;
-    if (backWatch.t > 6 || Math.hypot(player.x - backWatch.spot.x, player.z - backWatch.spot.z) > 3) backWatch = null;
-    else if ((fx * dx + fz * dz) / d < -0.5 && Math.hypot(player.x - backWatch.spot.x, player.z - backWatch.spot.z) > 0.25) { hint("back"); backWatch = null; }
+    if (backWatch.t > 6 || fromPlayer(backWatch.spot) > 3) backWatch = null;
+    else if ((fx * dx + fz * dz) / d < -0.5 && fromPlayer(backWatch.spot) > 0.25) { hint("back"); backWatch = null; }
   }
   // sitting in a hall
   if (sit.on && sit.w > 0.98 && !fold.on && insideHall(player.x, player.z)) questEvent("sitHall");
@@ -7433,12 +7246,12 @@ function openAvatar(tab = KIDS[avatarCfg.kind] ? avatarCfg.kind : "build") {
       URL.revokeObjectURL(url); faceImage = c.toDataURL("image/jpeg", 0.85);
       $("face-prev").src = faceImage; avatarCfg.kind = "photo"; buildBlocky();
       const keep = $("face-remember").checked; write("avatar", avatarCfg);
-      if (keep) write("avatar-face", faceImage); else { try { localStorage.removeItem("sambodhaya-avatar-face"); } catch (e) {} write("avatar", { ...avatarCfg, kind: "blocky" }); }
+      if (keep) write("avatar-face", faceImage); else { try { localStorage.removeItem("sambodhaya-avatar-face"); } catch (e) { quiet(e); } write("avatar", { ...avatarCfg, kind: "blocky" }); }
     };
     img.src = url;
   });
   const fr = $("face-remember");
-  if (fr) fr.addEventListener("change", () => { if (fr.checked && faceImage) { write("avatar-face", faceImage); write("avatar", { ...avatarCfg, kind: "photo" }); } else { try { localStorage.removeItem("sambodhaya-avatar-face"); } catch (e) {} write("avatar", { ...avatarCfg, kind: "blocky" }); } });
+  if (fr) fr.addEventListener("change", () => { if (fr.checked && faceImage) { write("avatar-face", faceImage); write("avatar", { ...avatarCfg, kind: "photo" }); } else { try { localStorage.removeItem("sambodhaya-avatar-face"); } catch (e) { quiet(e); } write("avatar", { ...avatarCfg, kind: "blocky" }); } });
   const flip = $("model-flip");
   if (flip) flip.addEventListener("click", () => { const inner = player.model && player.model.children[0]; if (inner) inner.rotation.y += Math.PI; });
   const mf = $("model-file");
@@ -7513,7 +7326,7 @@ const promptId = () => (kid === P2 ? "prompt2" : "prompt");
 const LEASH = 15; // how far apart the two may wander (the view keeps both in frame)
 function leashed(x, z) {
   if (!twoP) return false; const o = other().player;
-  return Math.hypot(x - o.x, z - o.z) > LEASH && Math.hypot(x - o.x, z - o.z) > Math.hypot(player.x - o.x, player.z - o.z);
+  return Math.hypot(x - o.x, z - o.z) > LEASH && Math.hypot(x - o.x, z - o.z) > fromPlayer(o);
 }
 function apart(x, z) { // two children don't stand inside each other
   if (!twoP) return [x, z];
@@ -7667,84 +7480,7 @@ function frame(dt) {
   for (const P of kids()) { if (twoP) bindKid(P); kidStep(dt); } // each child: their own walking, actions and note
   if (twoP) bindKid(leadKid());
 
-  // the dog follows a little behind
-  if (dog.obj.visible) {
-    // stay ahead-left of the player as seen from the camera, so it never blocks the view
-    const fx2 = -Math.sin(camYaw), fz2 = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
-    let bx = player.x + fx2 * 1.4 - rx * 2.6, bz = player.z + fz2 * 1.4 - rz * 2.6;
-    // during the ceremonies (sitting, paying respect, Kathina, giving alms and its wai) the dog sits at his left side, facing the same way
-    const ceremony = sit.on || kraap.t >= 0 || alms.t >= 0 || feed.t >= 0 || merit.t >= 0;
-    if (ceremony) {
-      // beside where he will be for the whole ceremony (the bowing spot, the spot before the monk), so the dog
-      // sits down once and stays down while he steps up or moves back on his knees
-      const k = kraap.t >= 0 ? kraap : null, al = !k && alms.t >= 0 ? alms : null, fd = feed.t >= 0 ? feed : merit.t >= 0 ? { stand: merit.spot, faceYaw: merit.faceYaw } : null;
-      const at = k ? ((k.kathin || k.merit) && k.keys ? (k.kathin || k.merit).far : k.spot) : al ? al.spot : fd ? fd.stand : null;
-      const ax = at ? at.x : player.x, az = at ? at.z : player.z;
-      const ay = k && k.faceYaw != null ? k.faceYaw : al ? al.faceYaw : fd ? fd.faceYaw : player.yaw;
-      bx = ax + Math.cos(ay) * 1.5 + Math.sin(ay) * 0.2; bz = az - Math.sin(ay) * 1.5 + Math.cos(ay) * 0.2;
-    }
-    // the shrine halls (the Learning Hall, where the monks sit, and the Universal Hall) are no place for a dog: it waits outside by the steps
-    { const inside = dogKeepOut(dog.x, dog.z); if (inside) { const w = DOG_WAITS.get(inside); dog.x = w.x; dog.z = w.z; } } // (arrived inside some other way)
-    const waitHall = dogKeepOut(bx, bz), waiting = !!waitHall, waitAt = waitHall && DOG_WAITS.get(waitHall);
-    if (waiting) { bx = waitAt.x; bz = waitAt.z; }
-    // after a while waiting, it trots off to keep the sweeping novice company (by day), walking at his side and
-    // sitting when he stops; when the child comes out it comes back
-    dog.waitT = waiting ? (dog.waitT || 0) + dt : 0;
-    const withNovice = waiting && dog.waitT > 15 && novice.n && novice.n.holder.visible;
-    if (withNovice) { const hp = novice.n.holder.position, ny = novice.n.holder.rotation.y; bx = hp.x + Math.cos(ny) * 1.3 - Math.sin(ny) * 0.4; bz = hp.z - Math.sin(ny) * 1.3 - Math.cos(ny) * 0.4; }
-    // being petted: it comes and sits at his right side; afterwards it lies down there for a moment
-    const petting = pet.who === "dog" ? pet.phase : null;
-    if (petting === "call" || petting === "on") { bx = pet.spot.x; bz = pet.spot.z; }
-    else if (petting === "after") { bx = dog.x; bz = dog.z; }
-    // (the rigged dog) its bed in the kuti: there while he is in or at the kuti, and at night near it; and at ease:
-    // when he stands still nearby it stays where it is, rather than following every turn of the camera
-    const pv = dt > 0 && dog.px != null ? Math.hypot(player.x - dog.px, player.z - dog.pz) / dt : 0; dog.px = player.x; dog.pz = player.z;
-    dog.still = pv < 0.4 ? (dog.still || 0) + dt : 0;
-    const free = !ceremony && !waiting && !petting && !withNovice;
-    dog.bedAt = null;
-    if (dog.rig && free && salas.care) {
-      const c = salas.care, cd = Math.hypot(player.x - c.g.position.x, player.z - c.g.position.z);
-      if (cd < Math.max(c.W, c.D) / 2 + 1.5 || (night.on && cd < 14)) {
-        const b = c.g.localToWorld(new THREE.Vector3(2.6, 0, -2)); dog.bedAt = { x: b.x, z: b.z }; bx = b.x; bz = b.z;
-        if (!insideHall(dog.x, dog.z)) { // in by the door, round the kuti if it is behind or beside it
-          const L = c.g.worldToLocal(new THREE.Vector3(dog.x, 0, dog.z)), side = c.W / 2 + 1.3, front = c.D / 2 + 1.2, mid = c.g.worldToLocal(new THREE.Vector3(0, 0, 0)), sg = mid.x < 0 ? -1 : 1; // (round the side toward the temple's middle, away from its wall)
-          const w = L.z > c.D / 2 + 0.8 ? new THREE.Vector3(0, 0, c.D / 2 + 0.6) : Math.abs(L.x - sg * side) > 0.5 ? new THREE.Vector3(sg * side, 0, Math.min(L.z, front)) : new THREE.Vector3(sg * side, 0, front);
-          const door = c.g.localToWorld(w); if (Math.hypot(dog.x - door.x, dog.z - door.z) > 0.7 || L.z <= c.D / 2 + 0.8) { bx = door.x; bz = door.z; }
-        }
-      }
-    }
-    if (dog.rig && !dog.bedAt && salas.care && insideHall(dog.x, dog.z)) { // in the kuti, and he is elsewhere: out by the door first
-      const c = salas.care, L = c.g.worldToLocal(new THREE.Vector3(dog.x, 0, dog.z));
-      if (Math.abs(L.x) < c.W / 2 + 0.2 && Math.abs(L.z) < c.D / 2 + 0.2) { const out = c.g.localToWorld(new THREE.Vector3(0, 0, c.D / 2 + 1.2)); bx = out.x; bz = out.z; }
-    }
-    dog.atEase = !!dog.rig && free && !dog.bedAt && dog.still > 1.2 && Math.hypot(player.x - dog.x, player.z - dog.z) < 6;
-    if (dog.atEase) { bx = dog.x; bz = dog.z; }
-    // coming back to him after waiting a while outside a hall: it greets him
-    if (waiting) dog.waitedFor = dog.waitT; else if (dog.waitedFor > 8) { dog.greet = 1; dog.waitedFor = 0; } else dog.waitedFor = 0;
-    const ddx = bx - dog.x, ddz = bz - dog.z, dd = Math.hypot(ddx, ddz);
-    dog.wantGo = dd > 0.4;
-    const wantSit = (ceremony || waiting || petting === "call" || petting === "on") && dd < 0.5;
-    const wantLie = petting === "after" && pet.t > 0.5 && pet.t < DOG_LIE;
-    dogAnim.sit.value += ((wantSit && !wantLie ? 1 : 0) - dogAnim.sit.value) * Math.min(1, dt * 3);
-    dogAnim.lie.value += ((wantLie ? 1 : 0) - dogAnim.lie.value) * Math.min(1, dt * 2.2);
-    dogAnim.nuzzle.value += ((petting === "on" && kraap.t >= 0 && kraapState(kraap.t).reach > 0.6 ? 1 : 0) - dogAnim.nuzzle.value) * Math.min(1, dt * 3);
-    const dogFree = dogAnim.sit.value < 0.15 && dogAnim.lie.value < 0.15 && !dogHolds(); // a sitting or lying dog gets up before it walks
-    dog.moving = dd > 0.4 && dogFree;
-    let dogSpeed = 0;
-    if (wantLie) { let dy = pet.yaw - dog.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); dog.yaw += dy * Math.min(1, dt * 2.5); } // lies down alongside him, where it sat
-    if (dog.bedAt && dd < 0.5) { let dy = -Math.PI / 2 + (salas.care ? salas.care.g.rotation.y : 0) - dog.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); dog.yaw += dy * Math.min(1, dt * 2); }
-    if (wantSit) { let dy = (withNovice ? novice.n.holder.rotation.y : waiting ? waitAt.yaw : petting ? pet.yaw : player.yaw) - dog.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); dog.yaw += dy * Math.min(1, dt * 4); }
-    if (dd > 0.4 && dogFree) { const st = Math.min(dd, dt * (dd > 6 ? 12 : 6)); dogSpeed = dt > 0 ? st / dt : 0; const [nx, nz] = collide(dog.x + ddx / dd * st, dog.z + ddz / dd * st); if (!dogKeepOut(nx, nz)) { dog.x = nx; dog.z = nz; } dog.yaw = Math.atan2(ddx, ddz); }
-    // walk cycle: about one stride per 1.2 m; the legs ease in and out of walking
-    dogAnim.phase.value = (dogAnim.phase.value + dt * dogSpeed * 5.2) % (Math.PI * 200); // kept small so it stays precise
-    if (!Number.isFinite(dogAnim.phase.value)) dogAnim.phase.value = 0;
-    dogAnim.walk.value += ((dogSpeed > 0.5 ? 1 : 0) - dogAnim.walk.value) * Math.min(1, dt * 6);
-    // the wag's speed changes with the walk, so its phase is added up here: time × a changing speed would whip the tail
-    dogAnim.wagPhase.value = (dogAnim.wagPhase.value + dt * (4.2 + 2.8 * dogAnim.walk.value)) % (Math.PI * 2);
-    dogAnim.time.value += dt; dogAnim.wag.value = (settings.calmMotion ? 0.4 : 1) * (petting ? 1.3 : 1); // wagging harder while petted
-    dog.obj.position.set(dog.x, groundAt(dog.x, dog.z) + (onPath(dog.x, dog.z) && !insideHall(dog.x, dog.z) ? PAVING : 0), dog.z); dog.obj.rotation.y = dog.yaw; // paws on the paving, not in it
-    if (!settings.calmMotion) dog.tail.rotation.y = Math.sin(performance.now() / 160) * 0.6;
-  }
+  dogStep(dt); // the dog: where it goes, and what it does there (src/world/dog.js)
 
   // camera follows
   const fp = twoP ? kidsCentre() : player;
@@ -7768,7 +7504,7 @@ function frame(dt) {
   SEE.a.value.copy(camera.position); SEE.b.value.copy(head); SEE.on.value = 1; // (columns between them let the view through)
   head.y += 0.5 * camIn; // (indoors the aim is a little higher)
   // after walking to a leaf on the great Bodhi tree, the camera turns up toward it, and back down once he walks on
-  if (leafLook.on && Math.hypot(player.x - leafLook.x, player.z - leafLook.z) > 1.2) leafLook.on = false;
+  if (leafLook.on && fromPlayer(leafLook) > 1.2) leafLook.on = false;
   const sel = leafLook.on && leafTree.byId.get(leafTree.sel);
   leafLook.k += ((sel ? 0.6 : 0) - leafLook.k) * Math.min(1, dt * (settings.calmMotion ? 6 : 2.5));
   if (leafLook.k > 0.005 && (sel || leafTree.byId.get(leafTree.sel))) head.lerp((sel || leafTree.byId.get(leafTree.sel)).pos, leafLook.k);
@@ -7785,13 +7521,6 @@ function frame(dt) {
   { const t = performance.now() / 1000; for (let i = glowAnims.length - 1; i >= 0; i--) if (glowAnims[i](dt, t)) glowAnims.splice(i, 1); } // the donation box's glow, lotus and path
   // candle flames sway a little (not in calm motion)
   if (!settings.calmMotion) { const t = performance.now() / 1000; flames.forEach((f, i) => { f.scale.y = 1.8 + Math.sin(t * 7 + i * 1.7) * 0.18; }); }
-  if (dog.rig) { // its speed as it actually moved this frame (some scripted moves place it directly), a little smoothed
-    const R = dog.rig, mv = R.lx == null || dt <= 0 ? 0 : Math.hypot(dog.x - R.lx, dog.z - R.lz) / dt; R.lx = dog.x; R.lz = dog.z;
-    R.v = mv > 40 ? 0 : (R.v || 0) + (mv - (R.v || 0)) * Math.min(1, dt * 10); // (a jump of many metres is a teleport, not a run)
-    dogRigStep(dt, R.v);
-  }
-  else if (dog.model) dog.model.position.y = Math.abs(Math.sin(dogAnim.phase.value)) * 0.035 * dogAnim.walk.value; // a light bounce in step
-
   camera.getWorldDirection(camFwd);
   sound.update(camera.position, camFwd, insideHall(player.x, player.z) && Math.hypot(camera.position.x - player.x, camera.position.z - player.z) < 14, dt);
 
@@ -7955,11 +7684,11 @@ function kidStep(dt) {
 
   // nearest place within reach
   let best = null, bestD = Infinity;
-  for (const p of PLACES) { const d = Math.hypot(player.x - p.pos[0], player.z - p.pos[1]); if (d < p.r && d < bestD) { best = p; bestD = d; } }
-  for (const s of journeyStones) { const d = Math.hypot(player.x - s.x, player.z - s.z); if (d < 2.6 && d < bestD) { best = { ...PLACES.find((p) => p.id === "journey"), stone: s.i }; bestD = d; } }
-  if (Math.hypot(player.x - BELL[0], player.z - BELL[1]) < 4.4 && 3 < bestD) { best = BELL_PLACE; bestD = 3; } // reachable from the road
+  for (const p of PLACES) { const d = fromPlayerXZ(p.pos[0], p.pos[1]); if (d < p.r && d < bestD) { best = p; bestD = d; } }
+  for (const s of journeyStones) { const d = fromPlayer(s); if (d < 2.6 && d < bestD) { best = { ...PLACES.find((p) => p.id === "journey"), stone: s.i }; bestD = d; } }
+  if (fromPlayerXZ(BELL[0], BELL[1]) < 4.4 && 3 < bestD) { best = BELL_PLACE; bestD = 3; } // reachable from the road
   { const d = Math.hypot(player.x - DONATE.x, player.z - (DONATE.z + 0.6 * DONATE.scale)); if (d < 2.6 && d < bestD) { best = DONATE_PLACE; bestD = d; } } // only when standing at the box
-  { const d = Math.hypot(player.x - LEAF_TREE.x, player.z - LEAF_TREE.z) - LEAF_TREE.r; if (d < 1.6 && d + 0.5 < bestD) { best = LEAF_TREE_PLACE; bestD = d + 0.5; } } // at the wall of the great Bodhi tree's platform (the courtyard's own place and the cloth come first)
+  { const d = fromPlayer(LEAF_TREE) - LEAF_TREE.r; if (d < 1.6 && d + 0.5 < bestD) { best = LEAF_TREE_PLACE; bestD = d + 0.5; } } // at the wall of the great Bodhi tree's platform (the courtyard's own place and the cloth come first)
   { const d = Math.hypot(player.x - LEAF_BOX.x, player.z - (LEAF_BOX.z + 0.6 * LEAF_BOX.scale)); if (d < 2 && d < bestD) { best = LEAF_TREE_PLACE; bestD = d; } } // standing at the leaf box
   { const d = Math.hypot(player.x - COMMUNITY.x, player.z - (COMMUNITY.z + 0.6 * COMMUNITY.scale)); if (d < 2.6 && d < bestD) { best = COMMUNITY_PLACE; bestD = d; } } // and at the community board
   { const m = monkHere(); if (m && m.d < bestD) { best = monkPlace(m.h, m.s); bestD = m.d; } }
@@ -7967,22 +7696,22 @@ function kidStep(dt) {
   if (onBridge(player.x, player.z) && feed.t < 0 && kraap.t < 0 && 2.5 < bestD) { best = fest.now === "loykrathong" ? { id: "bridge", icon: "🪷", th: "ลอยกระทง", en: "Loy Krathong", sub: ["ลอยกระทง · ให้อาหารปลา", "Float a krathong · feed the fish"] } : FISH_PLACE; bestD = 2.5; }
   if (merit.t < 0 && kraap.t < 0) { const mh = meritHere(); if (mh) { best = { ...MERIT[mh.kind].place, merit: mh }; bestD = 0.5; } } // standing at it: the offering comes first
   if (catNear() && 1.9 < bestD) { best = CAT_PLACE; bestD = 1.9; }
-  if (2.3 < bestD && Math.hypot(player.x - RACK.x, player.z - RACK.z) < 2.4) { // the tool rack: holding a tool, it goes back to its place; empty-handed, the nearer tool is picked up (no arrays: this runs every frame)
+  if (2.3 < bestD && fromPlayer(RACK) < 2.4) { // the tool rack: holding a tool, it goes back to its place; empty-handed, the nearer tool is picked up (no arrays: this runs every frame)
     const bOk = !heldElsewhere("broom"), cOk = !heldElsewhere("can");
-    const bD = Math.hypot(player.x - BROOM_AT.x, player.z - BROOM_AT.z), cD = Math.hypot(player.x - CAN_AT.x, player.z - CAN_AT.z);
+    const bD = fromPlayer(BROOM_AT), cD = fromPlayer(CAN_AT);
     const pick = bOk && broom.held ? BROOM_BACK : cOk && can.held ? CAN_BACK : bOk && (!cOk || bD <= cD) ? BROOM_PLACE : cOk ? CAN_PLACE : null;
     if (pick) { best = pick; bestD = 2.3; }
   }
   if (foldHere() && 1.6 < bestD) { best = FOLD_PLACE; bestD = 1.6; }
   if (can.held && can.t < 0) { const w = potHere(); if (w && w.d < bestD) { best = { ...WATER_PLACE, key: w.i }; bestD = w.d; } }
   if (almsScene.on) for (const m of almsMonks) { const d = Math.hypot(player.x - (m.x + Math.sin(m.yaw) * ALMS_STAND), player.z - (m.z + Math.cos(m.yaw) * ALMS_STAND)); if (d < 1.5 && d < bestD) { best = { ...ALMS_PLACE, monk: m }; bestD = d; } }
-  for (const s of boards) { const d = Math.hypot(player.x - s.x, player.z - s.z); if (d < 1.9 && d < bestD) { best = { ...PLACES.find((p) => p.id === "learn"), stone: s.i, board: true }; bestD = d; } }
-  if (LANG_BOARD) { const d = Math.hypot(player.x - LANG_BOARD.x, player.z - LANG_BOARD.z); if (d < 2.2 && d < bestD) { best = LANG_PLACE; bestD = d; } }
+  for (const s of boards) { const d = fromPlayer(s); if (d < 1.9 && d < bestD) { best = { ...PLACES.find((p) => p.id === "learn"), stone: s.i, board: true }; bestD = d; } }
+  if (LANG_BOARD) { const d = fromPlayer(LANG_BOARD); if (d < 2.2 && d < bestD) { best = LANG_PLACE; bestD = d; } }
   if ((best && best.id) !== (near && near.id) || (best && best.stone) !== (near && near.stone) || (best && best.monk) !== (near && near.monk) || (best && best.key) !== (near && near.key)) { near = best; showPrompt(near); }
   // while he is doing something the prompt steps aside, and stays aside until he has walked on a little
   const busy = alms.t >= 0 || kraap.t >= 0 || shoes.t >= 0 || wai.t >= 0 || sit.on || feed.t >= 0 || merit.t >= 0 || can.t >= 0 || pet.phase === "call";
   if (busy) promptRest = { x: player.x, z: player.z };
-  else if (promptRest && Math.hypot(player.x - promptRest.x, player.z - promptRest.z) > 0.6) promptRest = null;
+  else if (promptRest && fromPlayer(promptRest) > 0.6) promptRest = null;
   if (!!promptRest !== promptAway) { promptAway = !!promptRest; $(promptId()).classList.toggle("away", promptAway); }
 
   kid.drop = kidDrop();
@@ -7994,7 +7723,7 @@ document.fonts.load("64px Itim").then(() => document.fonts.load("36px Mali")).ca
 });
 camYaw = 0; camera.position.set(0, 8, 105);
 restoreSpot(); // back from a page of the site: stand where you were
-if (/[?&]debug\b/.test(location.search)) window.__w = { THREE, renderer, camera, keys, reflectors, two: () => ({ P1, P2, twoP, owner, kid }), meal, setMealTime: (v) => { mealForce = v; }, scene, salas, sound, player, dog, dogAnim, wai, startWai, poseWai, buddhaImages, monkFigures, almsMonks, almsScene, almsShow, alms, startAlms, almsState, shoes, boyKits, startShoes, insideHall, wearKit, colliders, blockers, gardenSpots, paths, floors, ponds, WAI_LEVELS, sit, startSit, standUp, cushionSpots, kraap, startKraap, kraapState, startGreet, startKathin, kathinSpots, feed, startFeed, fishes, food, onBridge, merit, startMerit, meritHere, broom, fallenLeaves, can, waterPots, startWater, fold, startFold, foldPetal, altars, gildImage, night, leafTree, showLeaf, lane, novice, birds, cat, rain, petals, catShow, catPlan, pet, startPetDog, startPetCat, petStroke, curlSeated, look: (eye, at) => { camera.position.set(...eye); camera.lookAt(...at); if (composer) composer.render(); else renderer.render(scene, camera); }, step: (n = 1, dt = 0.05) => { for (let i = 0; i < n; i++) frame(dt); }, boards, pause: (v = true) => { debugPause = v; }, setCam: (y, p, d) => { camYaw = y; if (p != null) camPitch = p; if (d != null) camDist = d; } };
+if (DEBUG) window.__w = { THREE, renderer, camera, keys, reflectors, two: () => ({ P1, P2, twoP, owner, kid }), meal, setMealTime: (v) => { mealForce = v; }, scene, salas, sound, player, dog, dogAnim, wai, startWai, poseWai, buddhaImages, monkFigures, almsMonks, almsScene, almsShow, alms, startAlms, almsState, shoes, boyKits, startShoes, insideHall, wearKit, colliders, blockers, gardenSpots, paths, floors, ponds, WAI_LEVELS, sit, startSit, standUp, cushionSpots, kraap, startKraap, kraapState, startGreet, startKathin, kathinSpots, feed, startFeed, fishes, food, onBridge, merit, startMerit, meritHere, broom, fallenLeaves, can, waterPots, startWater, fold, startFold, foldPetal, altars, gildImage, night, leafTree, showLeaf, lane, novice, birds, cat, rain, petals, catShow, catPlan, pet, startPetDog, startPetCat, petStroke, curlSeated, look: (eye, at) => { camera.position.set(...eye); camera.lookAt(...at); if (composer) composer.render(); else renderer.render(scene, camera); }, step: (n = 1, dt = 0.05) => { for (let i = 0; i < n; i++) frame(dt); }, boards, pause: (v = true) => { debugPause = v; }, setCam: (y, p, d) => { camYaw = y; if (p != null) camPitch = p; if (d != null) camDist = d; } };
 // (on a phone the temple shows sooner: models still on their way pop in when they arrive)
 Promise.race([Promise.all(propJobs), new Promise((r) => setTimeout(r, phone ? 4000 : 7000))]).then(() => {
   if (window.templeStarted) window.templeStarted();

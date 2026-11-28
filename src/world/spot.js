@@ -2,11 +2,12 @@
 // the spot (position, facing and view) is kept for this browser tab only, and restored on return.
 // Leaving the temple and the "no 3D" map are deliberate exits, so they don't carry it.
 // (Only the storage and the address here: world.js takes the spot from, and puts it back on, the player and camera.)
+import { quiet } from "./debug.js";
 export const to2d = (hash) => `index.html?from=3d#${hash}`;
 export const SPOT_KEY = "sambodhaya-3d-spot";
 // spot: { x, z, yaw, camYaw, camPitch, camDist }; it is kept with the time
 export function saveSpotData(spot) {
-  try { sessionStorage.setItem(SPOT_KEY, JSON.stringify({ ...spot, t: Date.now() })); } catch (e) {}
+  try { sessionStorage.setItem(SPOT_KEY, JSON.stringify({ ...spot, t: Date.now() })); } catch (e) { quiet(e); }
 }
 // this page's address with ?return=1: the temple opens again where the child was (after a lost picture, or a change
 // of quality)
@@ -17,8 +18,8 @@ export function takeSpot() {
   const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
   const returning = /[?&]return=1\b/.test(location.search) || (nav && nav.type === "back_forward");
   if (!returning) return null;
-  let spot = null; try { spot = JSON.parse(sessionStorage.getItem(SPOT_KEY) || "null"); } catch (e) {}
-  if (/[?&]return=1\b/.test(location.search)) { try { history.replaceState(null, "", location.pathname + location.search.replace(/[?&]return=1\b/, "").replace(/^&/, "?")); } catch (e) {} }
+  let spot = null; try { spot = JSON.parse(sessionStorage.getItem(SPOT_KEY) || "null"); } catch (e) { quiet(e); }
+  if (/[?&]return=1\b/.test(location.search)) { try { history.replaceState(null, "", location.pathname + location.search.replace(/[?&]return=1\b/, "").replace(/^&/, "?")); } catch (e) { quiet(e); } }
   if (!spot || Date.now() - spot.t > 6 * 3600 * 1000) return null;
   return spot;
 }
