@@ -38,7 +38,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* the things the child does (wai, sit, bow, pet) set apart from the ones that open or change things, so a reach for
    🗺️ doesn't land on 🙏 */
 .hud-tools .chip.act { background: #fff1de; border-color: #c9772a; } #btn-wai { margin-left: 14px; }
-.proto { position: fixed; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); font-size: .75rem; padding: 3px 12px; background: #fff6dc; border: 1.5px dashed #d9b75a; border-radius: 999px; z-index: 4; white-space: nowrap; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
+.proto { position: fixed; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); box-sizing: border-box; font-size: .75rem; padding: 3px 12px; background: #fff6dc; border: 1.5px dashed #d9b75a; border-radius: 999px; z-index: 4; white-space: nowrap; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
 
 /* proximity prompt */
 .prompt { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); padding: 8px 14px; display: flex; gap: 10px; align-items: center; z-index: 5; max-width: calc(100% - 24px); }
@@ -181,6 +181,27 @@ body.calm *, body.calm *::before, body.calm *::after { transition-duration: .01m
 @media (max-width: 600px) { .places { grid-template-columns: minmax(0, 1fr); } .hud-tools .label { display: none; } }
 /* a phone on its side: the round buttons smaller, so their column stays clear of the menu at the top */
 @media (pointer: coarse) and (max-height: 480px) { .tbtns { gap: 6px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); } .tbtns button { width: 50px; height: 50px; } }
+/* issue #5. A phone on its side: the prompt goes to the bottom, between the stick and the round buttons (at the top it
+   ran into the quest box under the brand) */
+@media (pointer: coarse) and (max-height: 480px) { body:not(.two) .prompt { top: auto; bottom: calc(40px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 340px); } }
+/* an upright phone: the round buttons a little smaller, so their column covers less of the temple */
+@media (pointer: coarse) and (max-width: 480px) { .tbtns { gap: 8px; } .tbtns button { width: 54px; height: 54px; } }
+/* upright phones: the stick, the round buttons and the quest box a little higher, clear of the prototype note */
+@media (pointer: coarse) and (min-height: 481px) { .stick { bottom: calc(48px + env(safe-area-inset-bottom, 0px)); } .tbtns { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); } body:not(.two) .questbox { bottom: calc(184px + env(safe-area-inset-bottom, 0px)); } }
+/* phones and short screens: the quest box keeps to one line for its name and one for the step to do (cut short with
+   …; the whole list opens in 📜 Quests) */
+@media (pointer: coarse), (max-height: 480px) { .questbox > button, .questbox li.next { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+/* the open menu: one tidy panel under the top row (☰ stays at the end of that row, where it was tapped), above the
+   round buttons; while it is open the quest box, the prompt and the round buttons step aside (a tap on the temple
+   or Escape closes it) */
+@media all {
+  .hud-tools > .pin { order: 1; } .hud-tools > :not(.pin) { order: 2; }
+  .hud-tools:not(.folded)::after { content: ""; order: 1; flex-basis: 100%; height: 0; } /* (a line break after ☰: the top row keeps just the main four, so ☰ stays put) */
+  .hud-tools:not(.folded) { background: rgba(255, 253, 248, .97); border: 2px solid var(--ink); border-radius: 18px; padding: 8px; margin: -10px -10px 0 0; box-shadow: 3px 3px 0 rgba(58, 42, 29, .5); /* (the margin: the top row stays where it was) */
+    max-height: calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+  body.menu-open .hud-top { z-index: 8; }
+  body.menu-open .questbox, body.menu-open .prompt, body.menu-open .tbtns, body.menu-open .pbtns { visibility: hidden; }
+}
 </style>
 <script type="importmap">
 { "imports": {

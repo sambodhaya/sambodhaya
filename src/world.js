@@ -1731,6 +1731,7 @@ addEventListener("resize", placePrompt); placePrompt();
 // or a tap on the temple (remembered on this device)
 function foldMenu(fold) {
   $("hud-tools").classList.toggle("folded", fold); $("btn-menu").setAttribute("aria-expanded", String(!fold));
+  document.body.classList.toggle("menu-open", !fold); // (on small screens the open menu is a panel; what it would cover steps aside)
   write("menu-open", !fold); placePrompt();
 }
 foldMenu(!read("menu-open", false));
