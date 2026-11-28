@@ -6750,6 +6750,17 @@ function touchGiver(model, B, w) {
 function endJoins() { for (const P of kids()) if (P.joined && !(P.joined === "kraap" && SHARED.kraap.t >= 0) && P.alms.t < 0 && P.idle.kraap.t < 0) P.joined = null; }
 
 // one step of the world: movement, animation, camera and the picture
+// the follow camera (frame below): distances in metres, rates per second
+const CAM = {
+  orbitY: 2, headY: 2.2,                // the orbit's centre and the aim, above the child's feet
+  inEase: 3, inCloser: 0.3, inFlatter: 0.35, inAimUp: 0.5, // inside a hall: eased in at the door; closer, flatter, aiming higher
+  twoMax: 30, twoSep: 0.85, twoPad: 5,  // two players: back far enough to frame both (at most 30 m)
+  minDist: 1.2, wallGap: 0.35,          // a wall in the way: the camera stops this far in front of it, never nearer than minDist
+  chase: 8, chaseWall: 22, snap: 8,     // how fast it follows (faster when a wall cuts in); a jump of more than snap metres cuts
+  lookChase: 12, lookSnap: 3,           // the same for the aim
+  leafLeave: 1.2,                       // walking this far from a Bodhi leaf ends the look up at it
+  hallSound: 14,                        // inside a hall, with the camera this near: the outside sounds muffled
+};
 function frame(dt) {
   if (twoP) bindKid(leadKid()); // the temple's own part, seen from the child in a ceremony (or player 1)
   timeStep(dt); placeLampLights(dt);
@@ -6766,30 +6777,30 @@ function frame(dt) {
   const fp = twoP ? kidsCentre() : player;
   // inside a hall (lower and narrower than the courtyard) the camera comes in closer and lower, and looks a little
   // higher, so the Buddha image and the monks stay in view; eased in and out at the doorway
-  camIn += ((insideHall(fp.x, fp.z) ? 1 : 0) - camIn) * (settings.calmMotion ? 1 : Math.min(1, dt * 3));
-  const cd = (twoP ? Math.min(30, Math.max(camDist, fp.sep * 0.85 + 5)) : camDist) * (1 - 0.3 * camIn), pitch = camPitch * (1 - 0.35 * camIn);
+  camIn += ((insideHall(fp.x, fp.z) ? 1 : 0) - camIn) * (settings.calmMotion ? 1 : Math.min(1, dt * CAM.inEase));
+  const cd = (twoP ? Math.min(CAM.twoMax, Math.max(camDist, fp.sep * CAM.twoSep + CAM.twoPad)) : camDist) * (1 - CAM.inCloser * camIn), pitch = camPitch * (1 - CAM.inFlatter * camIn);
   const cx = fp.x + Math.sin(camYaw) * Math.cos(pitch) * cd;
   const cz = fp.z + Math.cos(camYaw) * Math.cos(pitch) * cd;
   const seatDrop = twoP ? fp.drop : kidDrop(); // seated or kneeling, the camera looks at where his head now is
-  const cy = fp.y + 2 - seatDrop + Math.sin(pitch) * cd;
+  const cy = fp.y + CAM.orbitY - seatDrop + Math.sin(pitch) * cd;
   // don't look through walls or roofs: pull the camera in front of whatever is in the way
-  head.set(fp.x, fp.y + 2.2 - seatDrop, fp.z); tmp.set(cx, cy, cz);
+  head.set(fp.x, fp.y + CAM.headY - seatDrop, fp.z); tmp.set(cx, cy, cz);
   const want = camWant.copy(tmp).sub(head), dist = want.length(); want.normalize();
   camRay.set(head, want); camRay.far = dist;
   const hit = camRay.intersectObjects(camNear(head, dist), false)[0];
-  if (hit) tmp.copy(head).addScaledVector(want, Math.max(1.2, hit.distance - 0.35));
+  if (hit) tmp.copy(head).addScaledVector(want, Math.max(CAM.minDist, hit.distance - CAM.wallGap));
   // a wall coming between: the camera moves in quickly but smoothly (no pop at a doorway); a jump across the temple,
   // or calm motion, snaps
-  if (settings.calmMotion || camera.position.distanceTo(tmp) > 8) camera.position.copy(tmp); else camera.position.lerp(tmp, 1 - Math.exp(-(hit ? 22 : 8) * dt));
+  if (settings.calmMotion || camera.position.distanceTo(tmp) > CAM.snap) camera.position.copy(tmp); else camera.position.lerp(tmp, 1 - Math.exp(-(hit ? CAM.chaseWall : CAM.chase) * dt));
   SEE.a.value.copy(camera.position); SEE.b.value.copy(head); SEE.on.value = 1; // (columns between them let the view through)
-  head.y += 0.5 * camIn; // (indoors the aim is a little higher)
+  head.y += CAM.inAimUp * camIn; // (indoors the aim is a little higher)
   // after walking to a leaf on the great Bodhi tree, the camera turns up toward it, and back down once he walks on
-  if (leafLook.on && fromPlayer(leafLook) > 1.2) leafLook.on = false;
+  if (leafLook.on && fromPlayer(leafLook) > CAM.leafLeave) leafLook.on = false;
   const sel = leafLook.on && leafTree.byId.get(leafTree.sel);
   leafLook.k += ((sel ? 0.6 : 0) - leafLook.k) * Math.min(1, dt * (settings.calmMotion ? 6 : 2.5));
   if (leafLook.k > 0.005 && (sel || leafTree.byId.get(leafTree.sel))) head.lerp((sel || leafTree.byId.get(leafTree.sel)).pos, leafLook.k);
   // the aim follows the head smoothly too (a step up, sitting down, the leaf look), at any frame rate; a big jump snaps
-  if (settings.calmMotion || camLook.distanceTo(head) > 3) camLook.copy(head); else camLook.lerp(head, 1 - Math.exp(-12 * dt));
+  if (settings.calmMotion || camLook.distanceTo(head) > CAM.lookSnap) camLook.copy(head); else camLook.lerp(head, 1 - Math.exp(-CAM.lookChase * dt));
   camera.lookAt(camLook);
 
   // running water (slower with calm motion on)
@@ -6802,7 +6813,7 @@ function frame(dt) {
   // candle flames sway a little (not in calm motion)
   if (!settings.calmMotion) { const t = performance.now() / 1000; flames.forEach((f, i) => { f.scale.y = 1.8 + Math.sin(t * 7 + i * 1.7) * 0.18; }); }
   camera.getWorldDirection(camFwd);
-  sound.update(camera.position, camFwd, insideHall(player.x, player.z) && Math.hypot(camera.position.x - player.x, camera.position.z - player.z) < 14, dt);
+  sound.update(camera.position, camFwd, insideHall(player.x, player.z) && Math.hypot(camera.position.x - player.x, camera.position.z - player.z) < CAM.hallSound, dt);
 
   if (composer) composer.render(); else renderer.render(scene, camera);
   if (twoP) { endJoins(); releaseIdle(); bindKid(P1); } // between frames, the buttons and menus act for player 1

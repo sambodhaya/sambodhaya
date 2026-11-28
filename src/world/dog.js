@@ -201,6 +201,7 @@ export function createDog(w) {
   }
 
   // each frame: where the dog wants to be, walking there, and the rig's clips
+  const _bed = new THREE.Vector3(), _loc = new THREE.Vector3(), _mid = new THREE.Vector3(), _door = new THREE.Vector3(), bedSpot = { x: 0, z: 0 }; // (reused: no garbage each frame)
   function dogStep(dt) {
     const now = w.now(), { player, camYaw, sit, kraap, alms, feed, merit } = now; pet = now.pet;
       // the dog follows a little behind
@@ -241,17 +242,17 @@ export function createDog(w) {
         if (dog.rig && free && salas.care) {
           const c = salas.care, cd = fromPlayer(c.g.position);
           if (cd < Math.max(c.W, c.D) / 2 + 1.5 || (night.on && cd < 14)) {
-            const b = c.g.localToWorld(new THREE.Vector3(2.6, 0, -2)); dog.bedAt = { x: b.x, z: b.z }; bx = b.x; bz = b.z;
+            const b = c.g.localToWorld(_bed.set(2.6, 0, -2)); bedSpot.x = b.x; bedSpot.z = b.z; dog.bedAt = bedSpot; bx = b.x; bz = b.z;
             if (!insideHall(dog.x, dog.z)) { // in by the door, round the kuti if it is behind or beside it
-              const L = c.g.worldToLocal(new THREE.Vector3(dog.x, 0, dog.z)), side = c.W / 2 + 1.3, front = c.D / 2 + 1.2, mid = c.g.worldToLocal(new THREE.Vector3(0, 0, 0)), sg = mid.x < 0 ? -1 : 1; // (round the side toward the temple's middle, away from its wall)
-              const w = L.z > c.D / 2 + 0.8 ? new THREE.Vector3(0, 0, c.D / 2 + 0.6) : Math.abs(L.x - sg * side) > 0.5 ? new THREE.Vector3(sg * side, 0, Math.min(L.z, front)) : new THREE.Vector3(sg * side, 0, front);
-              const door = c.g.localToWorld(w); if (Math.hypot(dog.x - door.x, dog.z - door.z) > 0.7 || L.z <= c.D / 2 + 0.8) { bx = door.x; bz = door.z; }
+              const L = c.g.worldToLocal(_loc.set(dog.x, 0, dog.z)), side = c.W / 2 + 1.3, front = c.D / 2 + 1.2, mid = c.g.worldToLocal(_mid.set(0, 0, 0)), sg = mid.x < 0 ? -1 : 1; // (round the side toward the temple's middle, away from its wall)
+              const wp = L.z > c.D / 2 + 0.8 ? _door.set(0, 0, c.D / 2 + 0.6) : Math.abs(L.x - sg * side) > 0.5 ? _door.set(sg * side, 0, Math.min(L.z, front)) : _door.set(sg * side, 0, front);
+              const door = c.g.localToWorld(wp); if (Math.hypot(dog.x - door.x, dog.z - door.z) > 0.7 || L.z <= c.D / 2 + 0.8) { bx = door.x; bz = door.z; }
             }
           }
         }
         if (dog.rig && !dog.bedAt && salas.care && insideHall(dog.x, dog.z)) { // in the kuti, and he is elsewhere: out by the door first
-          const c = salas.care, L = c.g.worldToLocal(new THREE.Vector3(dog.x, 0, dog.z));
-          if (Math.abs(L.x) < c.W / 2 + 0.2 && Math.abs(L.z) < c.D / 2 + 0.2) { const out = c.g.localToWorld(new THREE.Vector3(0, 0, c.D / 2 + 1.2)); bx = out.x; bz = out.z; }
+          const c = salas.care, L = c.g.worldToLocal(_loc.set(dog.x, 0, dog.z));
+          if (Math.abs(L.x) < c.W / 2 + 0.2 && Math.abs(L.z) < c.D / 2 + 0.2) { const out = c.g.localToWorld(_door.set(0, 0, c.D / 2 + 1.2)); bx = out.x; bz = out.z; }
         }
         dog.atEase = !!dog.rig && free && !dog.bedAt && dog.still > 1.2 && fromPlayer(dog) < 6;
         if (dog.atEase) { bx = dog.x; bz = dog.z; }
