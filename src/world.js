@@ -2637,7 +2637,9 @@ function kidStep(dt) {
   { const c = infoNear(); if (c && c.d + 1 < bestD) { const T = INFO_TEXT[c.id]; best = { id: "info", icon: "ℹ️", th: T.t[0], en: T.t[1], sub: ["เรื่องน่ารู้", "Good to know"], info: c.id, key: c.id }; bestD = c.d + 1; } } // (anything else here comes first)
   if (onBridge(player.x, player.z) && feed.t < 0 && kraap.t < 0 && 2.5 < bestD) { best = fest.now === "loykrathong" ? { id: "bridge", icon: "🪷", th: "ลอยกระทง", en: "Loy Krathong", sub: ["ลอยกระทง · ให้อาหารปลา", "Float a krathong · feed the fish"] } : FISH_PLACE; bestD = 2.5; }
   if (merit.t < 0 && kraap.t < 0) { const mh = meritHere(); if (mh) { best = { ...MERIT[mh.kind].place, merit: mh }; bestD = 0.5; } } // standing at it: the offering comes first
-  if (catNear() && 1.9 < bestD) { best = CAT_PLACE; bestD = 1.9; }
+  // within reach of the cat: she comes before the hall she naps by (a hall's place reaches many metres; with a fixed
+  // 1.9 she lost to the Evidence Library all round her spot on its veranda), though not before an offering you stand at
+  { const d = fromPlayer(cat); if (catNear() && d - 1.2 < bestD) { best = CAT_PLACE; bestD = Math.max(0.1, d - 1.2); } }
   if (2.3 < bestD && fromPlayer(RACK) < 2.4) { // the tool rack: holding a tool, it goes back to its place; empty-handed, the nearer tool is picked up (no arrays: this runs every frame)
     const bOk = !heldElsewhere("broom"), cOk = !heldElsewhere("can");
     const bD = fromPlayer(BROOM_AT), cD = fromPlayer(CAN_AT);
