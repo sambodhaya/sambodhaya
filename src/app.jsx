@@ -222,7 +222,7 @@ function Gate() {
       </ul>
       <p className="quiet center">{t(UI("ไม่ต้องสมัคร • ไม่ต้องตอบคำถาม • อยากเดินดูเฉย ๆ ก็ได้", "No sign-up • no questions to answer • just looking around is fine"))}</p>
       <p className="rights center">{t(UI("ที่นี่คุณ ถามได้ • ไม่เชื่อได้ • ตรวจได้ • ข้ามได้ • พักได้ • ออกได้", "Here you may ask • disagree • check • skip • rest • leave"))}</p>
-      <p className="privacy center">{t(UI("วัดนี้ไม่ขอชื่อ และไม่เก็บข้อมูลส่วนตัว การตั้งค่าภาษาและตัวอักษรจำไว้ในเครื่องนี้เท่านั้น", "This temple doesn't ask your name or keep personal data. Language and text settings are remembered on this device only."))}</p>
+      <p className="privacy center">{t(UI("วัดนี้ไม่ขอชื่อ และไม่เก็บข้อมูลส่วนตัวของเด็ก ๆ การตั้งค่าภาษาและตัวอักษรจำไว้ในเครื่องนี้เท่านั้น", "This temple doesn't ask your name or keep children's personal data. Language and text settings are remembered on this device only."))} <a href="#privacy">{t(UI("ความเป็นส่วนตัว", "Privacy"))}</a></p>
     </section>
   );
 }
@@ -833,7 +833,7 @@ function FeedbackForm({ onDone, compact }) {
         <button type="submit" className="btn" disabled={!canSend}>{state === "sending" ? t(UI("กำลังส่ง…", "Sending…")) : t(UI("ส่ง", "Send"))}</button>
         {onDone && <button type="button" className="chip" onClick={onDone}>{t(UI("ยกเลิก", "Cancel"))}</button>}
       </div>
-      <p className="quiet">{t(UI("ข้อความจะถึงผู้ดูแลวัดเท่านั้น ไม่เปิดเผยต่อสาธารณะ", "Messages reach the temple caretakers only and are never made public."))}</p>
+      <p className="quiet">{t(UI("ข้อความจะถึงผู้ดูแลวัดเท่านั้น ไม่เปิดเผยต่อสาธารณะ", "Messages reach the temple caretakers only and are never made public."))} <a href="#privacy">{t(UI("เก็บไว้ 90 วัน · ความเป็นส่วนตัว", "Kept 90 days · Privacy"))}</a></p>
     </form>
   );
 }
@@ -862,6 +862,54 @@ function FeedbackPage() {
     <section className="zone">
       <h1 className="zone-title"><span aria-hidden="true">💬</span> {t(UI("ส่งความคิดเห็น / แจ้งปัญหา", "Feedback / report a problem"))}</h1>
       <FeedbackForm />
+    </section>
+  );
+}
+
+/* ---------- 🔒 privacy: what is kept, for how long, and who to ask (PDPA; issue #9) ---------- */
+// Matches what the site does: the visit counts (sambodhaya_events, 180 days), feedback and donations (90 days, purged
+// nightly in Supabase; Netlify Forms copies by the purge-forms function), the public Bodhi leaves, and the settings kept
+// only in the browser. Who is responsible and how to ask: the project team, through the feedback form (Erik, 28 Nov 2026).
+function Privacy() {
+  const { t, go } = useApp();
+  const Item = ({ icon, title, children }) => <li><h2><span aria-hidden="true">{icon}</span> {t(title)}</h2>{children}</li>;
+  return (
+    <section className="zone privacy-page">
+      <h1 className="zone-title"><span aria-hidden="true">🔒</span> {t(UI("ความเป็นส่วนตัว", "Privacy"))}</h1>
+      <p>{t(UI("วัดสัมโพธายะสร้างขึ้นสำหรับเด็ก จึงขอข้อมูลให้น้อยที่สุด เด็ก ๆ เดินชมวัดได้โดยไม่ต้องบอกชื่อหรือข้อมูลส่วนตัวใด ๆ",
+        "Sambodhaya is made for children, so it asks for as little as it can. Children can explore the temple without giving their name or any personal details."))}</p>
+      <ul className="privacy-list">
+        <Item icon="📱" title={UI("การตั้งค่าในเครื่องนี้", "Settings on this device")}>
+          <p>{t(UI("ภาษา ขนาดตัวอักษร ตัวละคร ภารกิจ และสมุดตรา จำไว้ในเบราว์เซอร์ของเครื่องนี้เท่านั้น ไม่ถูกส่งไปที่ไหน ลบได้โดยล้างข้อมูลเว็บไซต์ในเบราว์เซอร์",
+            "Language, text size, your avatar, quests and the passport are remembered only in this browser. They are never sent anywhere; clearing the site's data in the browser removes them."))}</p>
+        </Item>
+        <Item icon="📊" title={UI("การนับผู้เยี่ยมชม", "Counting visits")}>
+          <p>{t(UI("เรานับการเยี่ยมชมแบบไม่ระบุตัวตน: รหัสสุ่มของการเยี่ยมชมครั้งนั้น (อยู่ในแท็บนี้เท่านั้น) หน้าและขั้นตอนที่เปิด ประเภทอุปกรณ์ (โทรศัพท์ แท็บเล็ต หรือคอมพิวเตอร์) ภาษา และคุณภาพภาพ ไม่เก็บชื่อหรือที่อยู่ IP เก็บไว้ 180 วันแล้วลบอัตโนมัติ ถ้าเบราว์เซอร์ส่งสัญญาณ “ไม่ติดตาม” (Do Not Track หรือ GPC) จะไม่นับเลย",
+            "We count visits anonymously: a random code for that visit (kept only in this tab), the pages and steps opened, the kind of device (phone, tablet or computer), the language and the graphics quality. No name or IP address is kept. The counts are deleted automatically after 180 days, and nothing is counted if the browser sends “Do Not Track” or GPC."))}</p>
+        </Item>
+        <Item icon="💬" title={UI("ความคิดเห็นและการแจ้งปัญหา", "Feedback and problem reports")}>
+          <p>{t(UI("สิ่งที่คุณเขียน หน้าที่ส่งมา ภาษา ข้อมูลอุปกรณ์ (ถ้าเลือกส่ง) และไฟล์แนบ (ถ้ามี) ไม่ขออีเมล เก็บไว้ 90 วันแล้วลบอัตโนมัติ",
+            "What you write, the page it came from, the language, device details (if you choose to send them) and an attachment (if any). No email is asked for. Kept 90 days, then deleted automatically."))}</p>
+        </Item>
+        <Item icon="🤲" title={UI("การสมทบทุน (เฉพาะผู้ใหญ่ อายุ 18 ปีขึ้นไป)", "Donations (adults 18+ only)")}>
+          <p>{t(UI("ชื่อ (หรือไม่ระบุชื่อ) จำนวนเงิน วิธีโอน สลิป ข้อความ และอีเมลถ้าให้ไว้เพื่อการขอบคุณ ใช้เพื่อยืนยันการโอน การทำบัญชีและการตรวจสอบ และเพื่อขอบคุณเท่านั้น เก็บไว้ 90 วันแล้วลบอัตโนมัติ ระบบไม่รับรายการที่ไม่ได้ยืนยันว่าอายุ 18 ปีขึ้นไปและยินยอม",
+            "Your name (or none), the amount, the method, the slip, a note, and an email if you give one for a thank-you. They are used only to verify the transfer, for accounting and audit checks, and to thank you. Kept 90 days, then deleted automatically. A donation without the 18+ confirmation and consent is not accepted."))}</p>
+        </Item>
+        <Item icon="🍃" title={UI("ใบโพธิ์", "Bodhi leaves")}>
+          <p>{t(UI("ชื่อ คำอุทิศ และคำอธิษฐานบนใบโพธิ์ แสดงต่อสาธารณะบนต้นโพธิ์และเก็บไว้ถาวร จนกว่าคุณจะขอให้นำออก",
+            "The name, dedication and wish on a Bodhi leaf are shown publicly on the tree and kept permanently, until you ask for the leaf to be taken down."))}</p>
+        </Item>
+        <Item icon="🗄️" title={UI("ข้อมูลอยู่ที่ไหน", "Where it is kept")}>
+          <p>{t(UI("เว็บไซต์และแบบฟอร์มอยู่บน Netlify ฐานข้อมูลอยู่บน Supabase ทั้งสองเป็นผู้ให้บริการที่เก็บข้อมูลแทนเรา เราไม่ขายหรือแบ่งปันข้อมูลให้ใคร",
+            "The site and its forms are hosted by Netlify, and the database by Supabase; both keep the data on our behalf. We don't sell or share it with anyone."))}</p>
+        </Item>
+      </ul>
+      <div className="notice">
+        <h2>{t(UI("ใครรับผิดชอบ และติดต่ออย่างไร", "Who is responsible, and how to ask"))}</h2>
+        <p>{t(UI("ทีมโครงการวัดสัมโพธายะเป็นผู้ควบคุมข้อมูลส่วนบุคคลตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) คุณมีสิทธิ์ขอดู แก้ไข หรือลบข้อมูลของคุณ และถอนความยินยอมได้ทุกเมื่อ บอกเราผ่านแบบฟอร์มความคิดเห็น ว่าส่งอะไรมาและประมาณเมื่อไร เราจะตอบภายใน 30 วัน และคุณร้องเรียนต่อสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.) ได้",
+          "The Sambodhaya project team is responsible for this data (the data controller under Thailand's Personal Data Protection Act, PDPA). You may ask to see, correct or delete your data, and withdraw your consent, at any time. Tell us through the feedback form what you sent and roughly when; we answer within 30 days. You may also complain to Thailand's Personal Data Protection Committee (PDPC)."))}</p>
+        <div className="row"><button className="btn" onClick={() => go("feedback")}>💬 {t(UI("แบบฟอร์มความคิดเห็น", "The feedback form"))}</button></div>
+      </div>
     </section>
   );
 }
@@ -1019,7 +1067,7 @@ function Support() {
           </fieldset>
         )}
         <label className="toggle consent"><input type="checkbox" checked={f.agree} onChange={set("agree")} /> <span>{t(UI("ฉันอายุ 18 ปีขึ้นไป และยินยอมให้เก็บข้อมูลและสลิปไว้เพื่อการตรวจสอบ", "I am 18+ and consent to my slip data being kept for audit purposes"))} ({S.retentionDays ? `${S.retentionDays} ${t(UI("วัน", "days"))}` : "…"}){wantLeaf && t(UI(" และยินยอมให้แสดงชื่อ คำอุทิศ และคำอธิษฐานบนใบโพธิ์ต่อสาธารณะและเก็บไว้ถาวร", ", and to the name, dedication and wish on my leaf being shown publicly on the tree and kept permanently"))} *</span></label>
-        <p className="quiet">{t(UI("ข้อมูลและสลิปใช้เพื่อยืนยันการโอน การทำบัญชีและการตรวจสอบ และเพื่อขอบคุณเท่านั้น แล้วลบทิ้ง ขอลบได้ที่ ", "The information and slip are used only to verify the transfer, for accounting and audit checks, and to thank you, then deleted. Request deletion at "))}{S.contact || "…"}</p>
+        <p className="quiet">{t(UI("ข้อมูลและสลิปใช้เพื่อยืนยันการโอน การทำบัญชีและการตรวจสอบ และเพื่อขอบคุณเท่านั้น แล้วลบทิ้ง ขอลบได้ที่ ", "The information and slip are used only to verify the transfer, for accounting and audit checks, and to thank you, then deleted. Request deletion at "))}{S.contact || "…"} · <a href="#privacy">{t(UI("ความเป็นส่วนตัว", "Privacy"))}</a></p>
         {!ready && <p className="notice"><Tag kind="unknown" /> {t(UI("ยังส่งไม่ได้: รอข้อมูลจริงจากทีม", "Can't be sent yet: awaiting from the team"))}: {[
           !(S.promptpayQr || S.promptpayId || S.bank) && t(UI("บัญชีรับเงิน", "the account")),
           !S.recipient && t(UI("ชื่อผู้รับเงิน", "the recipient")),
@@ -1217,7 +1265,7 @@ class ErrorBoundary extends React.Component {
     );
   }
 }
-const VIEWS = ["gate", "yard", "learn", "unit", "library", "media", "access", "rest", "care", "exit", "garden", "journey", "support", "feedback", "tree"];
+const VIEWS = ["gate", "yard", "learn", "unit", "library", "media", "access", "rest", "care", "exit", "garden", "journey", "support", "feedback", "tree", "privacy"];
 function parseHash() {
   const h = (location.hash || "").replace("#", "");
   const tr = h.match(/^tree\/([a-z0-9]{8,16})$/); if (tr) return { view: "tree", arg: tr[1] };
@@ -1274,6 +1322,7 @@ function App() {
           {V === "support" && <Support />}
           {V === "tree" && <TreePage focus={route.arg} />}
           {V === "feedback" && <FeedbackPage />}
+          {V === "privacy" && <Privacy />}
         </ErrorBoundary>
       </main>
       {V !== "feedback" && <FeedbackWidget />}
