@@ -31,7 +31,7 @@ const SUPPORT = {
   },
   taxNote: { th: "ไม่สามารถนำไปลดหย่อนภาษีได้ เนื่องจากเป็นบัญชีบุคคลสำหรับพัฒนาและสร้างวัด จึงออกใบเสร็จเพื่อลดหย่อนภาษีไม่ได้", en: "Not tax-deductible: this is an individual's account for the project's development and construction, so official tax-deductible receipts can't be issued." },
   retentionDays: 90,    // slips are kept 90 days for accounting and audit verification, then deleted
-  contact: "defidhardesh@gmail.com", // for privacy or deletion requests (a backup address for now, 12 Oct 2026)
+  // (no contact address: privacy and deletion requests go through the feedback form, see #privacy; Erik, 28 Nov 2026)
   // The Bodhi leaf tree (ต้นโพธิ์เงิน-โพธิ์ทอง): the smallest gift (THB) for a pink gold (nak, the copper key), a silver and a gold leaf.
   // Placeholders taken from the Wat Nong Khan picture the team sent (99 / 999 / 9999), until the team confirms its own.
   leaves: { copper: 99, silver: 999, gold: 9999 },

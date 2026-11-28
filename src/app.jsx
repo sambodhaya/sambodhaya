@@ -941,7 +941,7 @@ function CommunityBox() {
 function Support() {
   const { t, lang, go } = useApp();
   const S = SUPPORT;
-  const ready = !!(S.recipient && (S.promptpayQr || S.promptpayId || S.bank) && S.retentionDays && S.contact);
+  const ready = !!(S.recipient && (S.promptpayQr || S.promptpayId || S.bank) && S.retentionDays);
   const method = S.promptpayQr || S.promptpayId ? "promptpay or bank" : "bank"; // (both are shown together)
   const [f, setF] = useState({ anonymous: false, name: "", amount: "", note: "", email: "", thanks: "private", agree: false, leaf: true, leafName: "", leafDed: "", leafWish: "" });
   const [leafId] = useState(newLeafId);
@@ -1049,7 +1049,7 @@ function Support() {
               <label className="fb-field" htmlFor="l-wish">{t(UI("คำอธิษฐานสั้น ๆ (ไม่ใส่ก็ได้)", "A short wish (optional)"))}<input id="l-wish" maxLength={80} value={f.leafWish} onChange={set("leafWish")} /></label>
             </div>
           </div>}
-          {wantLeaf && <p className="notice">{t(UI("โปรดทราบ: ใบโพธิ์เป็นของสาธารณะและเก็บไว้ถาวร เมื่อผู้ดูแลตรวจยอดโอนแล้ว ชื่อ คำอุทิศ และคำอธิษฐานบนใบจะแสดงบนต้นโพธิ์ให้ทุกคนเห็น และอยู่บนต้นตลอดไป ไม่ลบเองเมื่อครบกำหนดเหมือนสลิป (ไม่แสดงจำนวนเงิน) ขอเอาใบลงได้ทุกเมื่อที่ ", "Please note: a leaf is public and permanent. Once the caretakers have checked the transfer, the name, dedication and wish on it are shown on the tree for everyone to see. They stay there permanently and are not deleted after a set time like the slip (the amount is never shown). Ask us to take the leaf down any time at "))}{S.contact || "…"}</p>}
+          {wantLeaf && <p className="notice">{t(UI("โปรดทราบ: ใบโพธิ์เป็นของสาธารณะและเก็บไว้ถาวร เมื่อผู้ดูแลตรวจยอดโอนแล้ว ชื่อ คำอุทิศ และคำอธิษฐานบนใบจะแสดงบนต้นโพธิ์ให้ทุกคนเห็น และอยู่บนต้นตลอดไป ไม่ลบเองเมื่อครบกำหนดเหมือนสลิป (ไม่แสดงจำนวนเงิน) ขอเอาใบลงได้ทุกเมื่อทาง ", "Please note: a leaf is public and permanent. Once the caretakers have checked the transfer, the name, dedication and wish on it are shown on the tree for everyone to see. They stay there permanently and are not deleted after a set time like the slip (the amount is never shown). Ask us to take the leaf down any time through "))}<a href="#feedback">{t(UI("แบบฟอร์มความคิดเห็น", "the feedback form"))}</a></p>}
         </fieldset>
         <label className="fb-field" htmlFor="d-slip">{t(UI("สลิปการโอน (รูปหรือ PDF ไม่เกิน 8 MB)", "Transfer slip (image or PDF, up to 8 MB)"))} *
           <input id="d-slip" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files[0] || null)} />
@@ -1067,12 +1067,11 @@ function Support() {
           </fieldset>
         )}
         <label className="toggle consent"><input type="checkbox" checked={f.agree} onChange={set("agree")} /> <span>{t(UI("ฉันอายุ 18 ปีขึ้นไป และยินยอมให้เก็บข้อมูลและสลิปไว้เพื่อการตรวจสอบ", "I am 18+ and consent to my slip data being kept for audit purposes"))} ({S.retentionDays ? `${S.retentionDays} ${t(UI("วัน", "days"))}` : "…"}){wantLeaf && t(UI(" และยินยอมให้แสดงชื่อ คำอุทิศ และคำอธิษฐานบนใบโพธิ์ต่อสาธารณะและเก็บไว้ถาวร", ", and to the name, dedication and wish on my leaf being shown publicly on the tree and kept permanently"))} *</span></label>
-        <p className="quiet">{t(UI("ข้อมูลและสลิปใช้เพื่อยืนยันการโอน การทำบัญชีและการตรวจสอบ และเพื่อขอบคุณเท่านั้น แล้วลบทิ้ง ขอลบได้ที่ ", "The information and slip are used only to verify the transfer, for accounting and audit checks, and to thank you, then deleted. Request deletion at "))}{S.contact || "…"} · <a href="#privacy">{t(UI("ความเป็นส่วนตัว", "Privacy"))}</a></p>
+        <p className="quiet">{t(UI("ข้อมูลและสลิปใช้เพื่อยืนยันการโอน การทำบัญชีและการตรวจสอบ และเพื่อขอบคุณเท่านั้น แล้วลบทิ้ง ขอลบได้ทาง ", "The information and slip are used only to verify the transfer, for accounting and audit checks, and to thank you, then deleted. Request deletion through "))}<a href="#feedback">{t(UI("แบบฟอร์มความคิดเห็น", "the feedback form"))}</a> · <a href="#privacy">{t(UI("ความเป็นส่วนตัว", "Privacy"))}</a></p>
         {!ready && <p className="notice"><Tag kind="unknown" /> {t(UI("ยังส่งไม่ได้: รอข้อมูลจริงจากทีม", "Can't be sent yet: awaiting from the team"))}: {[
           !(S.promptpayQr || S.promptpayId || S.bank) && t(UI("บัญชีรับเงิน", "the account")),
           !S.recipient && t(UI("ชื่อผู้รับเงิน", "the recipient")),
           !S.retentionDays && t(UI("ระยะเวลาเก็บข้อมูล", "the retention period")),
-          !S.contact && t(UI("ช่องทางติดต่อสำหรับขอลบข้อมูล", "a contact for deletion requests")),
         ].filter(Boolean).join(", ")}</p>}
         {state === "error" && <p className="notice" role="alert">{t(UI("ส่งไม่สำเร็จ ลองอีกครั้ง", "Couldn't send. Please try again."))}</p>}
         <div className="row"><button type="submit" className="btn big" disabled={!valid}>{state === "sending" ? t(UI("กำลังส่ง…", "Sending…")) : t(UI("ส่งการแจ้งโอน", "Send transfer notice"))}</button></div>
