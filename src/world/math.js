@@ -23,3 +23,13 @@ export function basisQuat(a1, a2, b1, b2) {
   const La = new THREE.Matrix4().makeBasis(a1, a2, a3), Lb = new THREE.Matrix4().makeBasis(b1, b2, b3);
   return new THREE.Quaternion().setFromRotationMatrix(Lb.multiply(La.transpose()));
 }
+
+// the full moon of lunation k (k + 0.5 lunations from 2000), as a Date (Meeus, Astronomical Algorithms ch. 49, the main terms)
+export function fullMoonUTC(k) {
+  const K = k + 0.5, T = K / 1236.85, rad = Math.PI / 180;
+  const E = 1 - 0.002516 * T, M = (2.5534 + 29.1053567 * K) * rad, Mp = (201.5643 + 385.81693528 * K) * rad, F = (160.7108 + 390.67050284 * K) * rad;
+  const jde = 2451550.09766 + 29.530588861 * K + 0.00015437 * T * T
+    - 0.40614 * Math.sin(Mp) + 0.17302 * E * Math.sin(M) + 0.01614 * Math.sin(2 * Mp) + 0.01043 * Math.sin(2 * F)
+    + 0.00734 * E * Math.sin(Mp - M) - 0.00515 * E * Math.sin(Mp + M) + 0.00209 * E * E * Math.sin(2 * M) - 0.00111 * Math.sin(Mp - 2 * F);
+  return new Date((jde - 2440587.5) * 86400000);
+}
