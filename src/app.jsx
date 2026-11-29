@@ -869,7 +869,9 @@ function FeedbackPage() {
 /* ---------- 🔒 privacy: what is kept, for how long, and who to ask (PDPA; issue #9) ---------- */
 // Matches what the site does: the visit counts (sambodhaya_events, 180 days), feedback and donations (90 days, purged
 // nightly in Supabase; Netlify Forms copies by the purge-forms function), the public Bodhi leaves, and the settings kept
-// only in the browser. Who is responsible and how to ask: the project team, through the feedback form (Erik, 28 Nov 2026).
+// only in the browser. Who is responsible and how to ask: Sambodhaya, at privacy@sambodhaya.org (forwarded by ImprovMX to
+// the team) or through the feedback form (the team's choice, Arnon, 29 Nov 2026).
+const PRIVACY_EMAIL = "privacy@sambodhaya.org";
 function Privacy() {
   const { t, go } = useApp();
   const Item = ({ icon, title, children }) => <li><h2><span aria-hidden="true">{icon}</span> {t(title)}</h2>{children}</li>;
@@ -906,9 +908,10 @@ function Privacy() {
       </ul>
       <div className="notice">
         <h2>{t(UI("ใครรับผิดชอบ และติดต่ออย่างไร", "Who is responsible, and how to ask"))}</h2>
-        <p>{t(UI("ทีมโครงการวัดสัมโพธายะเป็นผู้ควบคุมข้อมูลส่วนบุคคลตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) คุณมีสิทธิ์ขอดู แก้ไข หรือลบข้อมูลของคุณ และถอนความยินยอมได้ทุกเมื่อ บอกเราผ่านแบบฟอร์มความคิดเห็น ว่าส่งอะไรมาและประมาณเมื่อไร เราจะตอบภายใน 30 วัน และคุณร้องเรียนต่อสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.) ได้",
-          "The Sambodhaya project team is responsible for this data (the data controller under Thailand's Personal Data Protection Act, PDPA). You may ask to see, correct or delete your data, and withdraw your consent, at any time. Tell us through the feedback form what you sent and roughly when; we answer within 30 days. You may also complain to Thailand's Personal Data Protection Committee (PDPC)."))}</p>
-        <div className="row"><button className="btn" onClick={() => go("feedback")}>💬 {t(UI("แบบฟอร์มความคิดเห็น", "The feedback form"))}</button></div>
+        <p>{t(UI("วัดสัมโพธายะ (Sambodhaya) เป็นผู้ควบคุมข้อมูลส่วนบุคคลตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) คุณมีสิทธิ์ขอดู แก้ไข หรือลบข้อมูลของคุณ และถอนความยินยอมได้ทุกเมื่อ เขียนถึงเราที่ ",
+          "Sambodhaya is responsible for this data (the data controller under Thailand's Personal Data Protection Act, PDPA). You may ask to see, correct or delete your data, and withdraw your consent, at any time. Write to us at "))}<a href={"mailto:" + PRIVACY_EMAIL}>{PRIVACY_EMAIL}</a>{t(UI(" หรือผ่านแบบฟอร์มความคิดเห็น บอกว่าส่งอะไรมาและประมาณเมื่อไร เราจะตอบภายใน 30 วัน และคุณร้องเรียนต่อสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.) ได้",
+          " or through the feedback form, saying what you sent and roughly when; we answer within 30 days. You may also complain to Thailand's Personal Data Protection Committee (PDPC)."))}</p>
+        <div className="row"><a className="btn" href={"mailto:" + PRIVACY_EMAIL}>✉️ {PRIVACY_EMAIL}</a><button className="btn" onClick={() => go("feedback")}>💬 {t(UI("แบบฟอร์มความคิดเห็น", "The feedback form"))}</button></div>
       </div>
     </section>
   );
