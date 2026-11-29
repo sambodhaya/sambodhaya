@@ -93,8 +93,8 @@ sign_fields = [
 
 config = {
     "backend": {"name": "github", "repo": "sambodhaya/sambodhaya", "branch": "main", "site_domain": "sambodhaya.netlify.app"},
-    "site_url": "https://sambodhaya.netlify.app",
-    "display_url": "https://sambodhaya.netlify.app",
+    "site_url": "https://sambodhaya.org",
+    "display_url": "https://sambodhaya.org",
     "media_folder": "img/uploads",
     "public_folder": "/img/uploads",
     "output": {"omit_empty_optional_fields": True, "json": {"indent_style": "space", "indent_size": 2}},
