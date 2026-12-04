@@ -31,6 +31,7 @@ import { createPet } from "./world/pet.js";
 import { createKraap } from "./world/kraap.js";
 import { createMeal } from "./world/meal.js";
 import { createAlms } from "./world/alms.js";
+import { FISH_KINDS, fishHolder, fishCopy } from "./world/fishSwim.js";
 import { createShoes } from "./world/shoes.js";
 import { createMerit } from "./world/merit.js";
 import { createChores } from "./world/chores.js";
@@ -1307,21 +1308,16 @@ const FISH_PLACE = { id: "fish", icon: "🐟", th: "ให้อาหารป�
   const n = HIGH ? 36 : 16, bridgeA = Math.PI / 2; // the bridge crosses the moat at +z
   for (let i = 0; i < n; i++) {
     const home = i < n * 0.4 ? bridgeA + (i / (n * 0.4) - 0.5) * 0.7 : (i / n) * Math.PI * 2 * 3.7; // 40% near the bridge
-    const f = { kind: i % 3 === 2 ? "fish-gold" : "fish-koi", home, a: home + (Math.random() - 0.5) * 0.3, rr: MOAT.r1 + 1.2 + Math.random() * (MOAT.r2 - MOAT.r1 - 2.4),
+    const f = { kind: FISH_KINDS[i % 3], home, a: home + (Math.random() - 0.5) * 0.3, rr: MOAT.r1 + 1.2 + Math.random() * (MOAT.r2 - MOAT.r1 - 2.4),
       span: 0.12 + Math.random() * 0.18, speed: 0.6 + Math.random() * 0.5, ph: Math.random() * 10, dir: Math.random() < 0.5 ? 1 : -1,
       o: new THREE.Group(), pos: new THREE.Vector3(), heading: 0, eating: false, goal: null };
     f.pos.set(Math.cos(f.a) * f.rr, MOAT.water - FISH_DEPTH, Math.sin(f.a) * f.rr);
     scene.add(f.o); fishes.push(f);
   }
-  ["fish-koi", "fish-gold"].forEach((kind) => loadProp(kind).then((src) => {
+  FISH_KINDS.forEach((kind) => loadProp(kind).then((src) => {
     if (!src) return;
-    // the model's length is laid along +z (its head forward), scaled to a fish's length
-    const box = new THREE.Box3().setFromObject(src), size = box.getSize(new THREE.Vector3());
-    const along = size.x >= size.z ? "x" : "z", base = src.clone(); base.scale.setScalar(FISH_LEN / Math.max(size.x, size.z));
-    if (along === "x") base.rotation.y = FISH_TURN; else base.rotation.y = FISH_TURN - Math.PI / 2;
-    const holder = new THREE.Group(); holder.add(base);
-    const b2 = new THREE.Box3().setFromObject(holder), c = b2.getCenter(new THREE.Vector3()); base.position.sub(c); // centred on its body
-    fishes.filter((f) => f.kind === kind).forEach((f) => { const m = holder.clone(); m.traverse((o) => { if (o.isMesh) o.castShadow = false; }); f.o.add(m); });
+    const { holder, swim } = fishHolder(src, FISH_LEN, FISH_TURN);
+    fishes.filter((f) => f.kind === kind).forEach((f) => { const c = fishCopy(holder, swim); f.o.add(c.mesh); f.swimmer = c.swimmer; });
   }));
 }
 const FISH_TURN = Math.PI / 2; // with the models' own facing, this points their heads where they swim (checked from the side)
@@ -1391,7 +1387,7 @@ const { WAI_LEVELS, monksNear, waiLevelHere, startWai, waiWeights, _v1, _q1, _q2
 
 /* ---------------- lotus ponds: lotus, water lilies and koi: src/world/lotus.js ---------------- */
 const { addRipple, onBridge, startFeed, poseFeed, feedStep, food, fishStep } = createLotus({
-  BRIDGE, FEED_DUR, FEED_TOSSES, FISH_DEPTH, FISH_TURN, HIGH, MOAT, POND_WATER, ROAD, S, armTo, fishes, handShape, pellets, ponds, questEvent, ripples, scene, waterAnims, waterTime, get alms() { return alms; }, get feed() { return feed; }, get kraap() { return kraap; }, get playClip() { return playClip; }, get player() { return player; }, get sit() { return sit; }, get wai() { return wai; },
+  BRIDGE, FEED_DUR, FEED_TOSSES, FISH_DEPTH, FISH_LEN, FISH_TURN, HIGH, MOAT, POND_WATER, ROAD, S, armTo, fishes, handShape, pellets, ponds, questEvent, ripples, scene, waterAnims, waterTime, get alms() { return alms; }, get feed() { return feed; }, get kraap() { return kraap; }, get playClip() { return playClip; }, get player() { return player; }, get sit() { return sit; }, get wai() { return wai; },
 });
 
 /* ---------------- avatars ---------------- */

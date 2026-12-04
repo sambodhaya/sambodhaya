@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { settings } from "./settings.js";
 import { loadProp } from "./assets.js";
+import { FISH_KINDS, fishHolder, fishCopy, stepSwim } from "./fishSwim.js";
 import { smooth, basisQuat } from "./math.js";
 
 // Lotus ponds: lotus, water lilies and koi.
@@ -11,7 +12,7 @@ import { smooth, basisQuat } from "./math.js";
 // Water lilies (บัวสาย) open on the water itself, pink, white and violet, on notched pads. Koi drift beneath.
 // Everything is a few batches (instancing); the stalks and what they hold sway together in the wind.
 export function createLotus($w) {
-  const { BRIDGE, FEED_DUR, FEED_TOSSES, FISH_DEPTH, FISH_TURN, HIGH, MOAT, POND_WATER, ROAD, S, armTo, fishes, handShape, pellets, ponds, questEvent, ripples, scene, waterAnims, waterTime } = $w;
+  const { BRIDGE, FEED_DUR, FEED_TOSSES, FISH_DEPTH, FISH_LEN, FISH_TURN, HIGH, MOAT, POND_WATER, ROAD, S, armTo, fishes, handShape, pellets, ponds, questEvent, ripples, scene, waterAnims, waterTime } = $w;
   {
     const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
     const colorize = (g, f) => { const p = g.attributes.position, c = new Float32Array(p.count * 3), k = new THREE.Color();
@@ -130,21 +131,20 @@ export function createLotus($w) {
     }
     // koi in the ponds: a few each, drifting round under the leaves, now slow, now a little quicker
     const koi = [];
-    ponds.forEach((p, k) => { for (let i = 0; i < (HIGH ? 5 : 3) * p.r / 6; i++) koi.push({ p, kind: i % 3 === 2 ? "fish-gold" : "fish-koi", a: rnd() * 6.28, rr: p.r * (0.3 + rnd() * 0.5), dir: rnd() < 0.5 ? 1 : -1, ph: rnd() * 10, o: new THREE.Group() }); });
+    ponds.forEach((p, k) => { for (let i = 0; i < (HIGH ? 5 : 3) * p.r / 6; i++) koi.push({ p, kind: FISH_KINDS[i % 3], a: rnd() * 6.28, rr: p.r * (0.3 + rnd() * 0.5), dir: rnd() < 0.5 ? 1 : -1, ph: rnd() * 10, o: new THREE.Group() }); });
     koi.forEach((f) => scene.add(f.o));
-    ["fish-koi", "fish-gold"].forEach((kind) => loadProp(kind).then((src) => {
+    FISH_KINDS.forEach((kind) => loadProp(kind).then((src) => {
       if (!src) return;
-      const box = new THREE.Box3().setFromObject(src), size = box.getSize(new THREE.Vector3()), len = 0.55;
-      const base = src.clone(); base.scale.setScalar(len / Math.max(size.x, size.z)); base.scale.y *= 0.45; // (flattened: the ponds are shallow)
-      base.rotation.y = size.x >= size.z ? FISH_TURN : FISH_TURN - Math.PI / 2;
-      const holder = new THREE.Group(); holder.add(base); const ctr = new THREE.Box3().setFromObject(holder).getCenter(new THREE.Vector3()); base.position.sub(ctr);
-      koi.filter((f) => f.kind === kind).forEach((f) => { const m = holder.clone(); m.traverse((q) => { if (q.isMesh) q.castShadow = false; }); f.o.add(m); });
+      const { holder, swim } = fishHolder(src, 0.55, FISH_TURN, 0.45); // (flattened: the ponds are shallow)
+      koi.filter((f) => f.kind === kind).forEach((f) => { const c = fishCopy(holder, swim); f.o.add(c.mesh); f.swimmer = c.swimmer; });
     }));
     waterAnims.push((dt, t) => { for (const f of koi) {
       const sp = (0.12 + 0.08 * Math.sin(t * 0.3 + f.ph)) / f.rr * 1.4; f.a += sp * dt * f.dir;
       const rr = f.rr * (1 + 0.15 * Math.sin(t * 0.21 + f.ph * 3)), wob = Math.sin(t * 2.4 + f.ph) * 0.12;
       f.o.position.set(f.p.x + Math.cos(f.a) * rr, 0.522, f.p.z + Math.sin(f.a) * rr);
-      f.o.rotation.y = Math.atan2(-Math.sin(f.a) * f.dir, Math.cos(f.a) * f.dir) + wob;
+      f.o.rotation.y = Math.atan2(-Math.sin(f.a) * f.dir, Math.cos(f.a) * f.dir) + wob * (f.swimmer ? 0.2 : 1);
+      // the koi swim with their bodies: speed in body lengths a second, and the turn of the circle per body length
+      if (f.swimmer) stepSwim(f.swimmer, dt, t, sp * rr / 0.55, -f.dir * 0.55 / rr);
     } });
   }
 
@@ -207,7 +207,7 @@ export function createLotus($w) {
   function fishStep(dt) {
     fishTime += dt; const calm = settings.calmMotion ? 0.5 : 1;
     for (const f of fishes) {
-      let goal = null;
+      let goal = null; const px = f.pos.x, pz = f.pos.z, ph0 = f.heading;
       if (food.length) { let best = 26; for (const q of food) { const d = Math.hypot(q.x - f.pos.x, q.z - f.pos.z); if (d < best) { best = d; goal = q; } } }
       if (goal) {
         // to the food, quickly, and up to the surface to take it
@@ -232,7 +232,15 @@ export function createLotus($w) {
       }
       // the body sways as the tail beats (faster when hurrying or eating)
       const beat = f.eating || goal ? 9 : 4;
-      f.o.position.copy(f.pos); f.o.rotation.set(f.eating ? -0.25 : 0, f.heading + Math.sin(fishTime * beat * calm + f.ph) * 0.18, 0);
+      f.o.position.copy(f.pos); f.o.rotation.set(f.eating ? -0.25 : 0, f.heading + Math.sin(fishTime * beat * calm + f.ph) * (f.swimmer ? 0.03 : 0.18), 0);
+      if (f.swimmer && dt > 0) {
+        // the koi bend and beat their tails themselves: from how fast they moved and turned this frame (smoothed)
+        const d = Math.hypot(f.pos.x - px, f.pos.z - pz) / FISH_LEN, dh = Math.atan2(Math.sin(f.heading - ph0), Math.cos(f.heading - ph0));
+        const k = Math.min(1, dt * 4);
+        f.spd = (f.spd || 0) + (d / dt - (f.spd || 0)) * k;
+        f.trn = (f.trn || 0) + ((d > 1e-4 ? Math.max(-3, Math.min(3, dh / d)) : 0) - (f.trn || 0)) * k;
+        stepSwim(f.swimmer, dt, fishTime, f.spd + (f.eating ? 0.6 : 0), f.trn);
+      }
     }
   }
 
