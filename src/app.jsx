@@ -948,11 +948,12 @@ const ADULT_VIEWS = ["parents", "support", "tree", "privacy", "feedback"];
 function AdultBar() {
   const { t, go, view, settings, setSettings } = useApp();
   const tabs = [
-    ["parents", UI("หน้าแรก", "Start")],
-    ["support", UI("สมทบทุน", "Support")],
-    ["tree", UI("ต้นโพธิ์", "Bodhi tree")],
-    ["privacy", UI("ความเป็นส่วนตัว", "Privacy")],
-    ["feedback", UI("ความคิดเห็น", "Feedback")],
+    // [view, name, short name for phones]
+    ["parents", UI("หน้าแรก", "Start"), UI("เริ่ม", "Start")],
+    ["support", UI("สมทบทุน", "Support"), UI("สมทบทุน", "Give")],
+    ["tree", UI("ต้นโพธิ์", "Bodhi tree"), UI("ต้นโพธิ์", "Tree")],
+    ["privacy", UI("ความเป็นส่วนตัว", "Privacy"), UI("ส่วนตัว", "Privacy")],
+    ["feedback", UI("ความคิดเห็น", "Feedback"), UI("ติชม", "Feedback")],
   ];
   const other = settings.lang === "th" ? "en" : "th";
   return (
@@ -969,7 +970,7 @@ function AdultBar() {
         </div>
       </div>
       <nav className="adult-nav" aria-label={t(UI("ส่วนสำหรับผู้ใหญ่", "Grown-ups' area"))}>
-        {tabs.map(([v, name]) => <button key={v} className="adult-tab" aria-current={view === v ? "page" : undefined} onClick={() => go(v)}>{t(name)}</button>)}
+        {tabs.map(([v, name, short]) => <button key={v} className="adult-tab" aria-current={view === v ? "page" : undefined} onClick={() => go(v)}><span className="tab-long">{t(name)}</span><span className="tab-short">{t(short)}</span></button>)}
       </nav>
     </header>
   );

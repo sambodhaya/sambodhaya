@@ -360,7 +360,14 @@ textarea { font: inherit; width: 100%; box-sizing: border-box; border: 1.5px sol
 .adult-door strong { display: block; }
 .adult-door span span { color: var(--muted); font-size: .95rem; }
 .adult-door-icon { font-size: 1.5rem; line-height: 1.2; }
-@media (max-width: 640px) { .adult-doors { grid-template-columns: 1fr; } }
+.tab-short { display: none; }
+@media (max-width: 640px) {
+  .adult-doors { grid-template-columns: 1fr; }
+  .tab-long { display: none; } .tab-short { display: inline; } /* (display: none also hides the other name from screen readers) */
+  .adult-nav { justify-content: space-between; gap: 0; }
+  .adult-tab { padding: 6px 6px; font-size: .9rem; }
+}
+@media (max-width: 360px) { .adult-tab { padding: 6px 3px; font-size: .85rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
 @media (max-width: 720px) {
