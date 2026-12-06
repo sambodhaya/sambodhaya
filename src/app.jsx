@@ -941,6 +941,76 @@ function CommunityBox() {
   );
 }
 
+/* ---------- 👨‍👩‍👧 for parents & teachers: the grown-ups' own door (issue #15) ---------- */
+// Support, the Bodhi-leaf tree, the community, privacy and feedback live here, out of the child's footer.
+// These views get the quieter adult look (html[data-area="adult"]) and the AdultBar instead of the child's paths.
+const ADULT_VIEWS = ["parents", "support", "tree", "privacy", "feedback"];
+function AdultBar() {
+  const { t, go, view, settings, setSettings } = useApp();
+  const tabs = [
+    ["parents", UI("หน้าแรก", "Start")],
+    ["support", UI("สมทบทุน", "Support")],
+    ["tree", UI("ต้นโพธิ์", "Bodhi tree")],
+    ["privacy", UI("ความเป็นส่วนตัว", "Privacy")],
+    ["feedback", UI("ความคิดเห็น", "Feedback")],
+  ];
+  const other = settings.lang === "th" ? "en" : "th";
+  return (
+    <header className="top adult-top">
+      <div className="adult-head">
+        <button className="brand" onClick={() => go("parents")}>
+          <span className="brand-mark" aria-hidden="true">☸</span><span>{t(UI("สำหรับผู้ปกครองและครู", "For parents & teachers"))}</span>
+        </button>
+        <div className="adult-tools">
+          <button className="way" onClick={() => setSettings({ ...settings, lang: other })} lang={other}>{other === "en" ? "English" : "ภาษาไทย"}</button>
+          {FROM_3D
+            ? <a className="way" href="world.html?return=1">{t(UI("← กลับวัด 3 มิติ", "← Back to the 3D temple"))}</a>
+            : <button className="way" onClick={() => go("gate")}>{t(UI("← กลับวัดของเด็ก ๆ", "← Back to the children's temple"))}</button>}
+        </div>
+      </div>
+      <nav className="adult-nav" aria-label={t(UI("ส่วนสำหรับผู้ใหญ่", "Grown-ups' area"))}>
+        {tabs.map(([v, name]) => <button key={v} className="adult-tab" aria-current={view === v ? "page" : undefined} onClick={() => go(v)}>{t(name)}</button>)}
+      </nav>
+    </header>
+  );
+}
+function Parents() {
+  const { t, go } = useApp();
+  const Door = ({ to, icon, title, text }) => (
+    <li><button className="adult-door" onClick={() => go(to)}><span className="adult-door-icon" aria-hidden="true">{icon}</span><span><strong>{t(title)}</strong><span>{t(text)}</span></span></button></li>
+  );
+  return (
+    <section className="zone parents-page">
+      <h1 className="zone-title">{t(UI("สำหรับผู้ปกครองและครู", "For parents & teachers"))}</h1>
+      <p className="lede">{t(UI("วัดสัมโพธายะออนไลน์ทำขึ้นสำหรับเด็กอายุ 10 ปีขึ้นไป ส่วนนี้สำหรับผู้ใหญ่ที่อยู่ข้าง ๆ เด็ก",
+        "The Sambodhaya Online Temple is made for children aged 10 and up. This part is for the grown-ups beside them."))}</p>
+      <div className="adult-about">
+        <h2>{t(UI("เด็ก ๆ จะได้พบอะไรในวัด", "What children find in the temple"))}</h2>
+        <ul>
+          <li>{t(UI("เรื่องราวแปดตอนจากพุทธประวัติ (U01–U08) แต่ละเรื่องอ่านจบในราวห้านาที พร้อมคำถามชวนคิด", "Eight stories from the Buddha's life (U01–U08), each about five minutes long, with questions to think about."))}</li>
+          <li>{t(UI("สวนสังเกตใจ สำหรับฝึกสังเกตกาย ความรู้สึก และใจ อย่างสั้น ๆ และสบาย ๆ", "A Practice Garden for short, gentle practice in noticing the body, feelings and mind."))}</li>
+          <li>{t(UI("วัด 3 มิติที่เดินชมได้", "A 3D temple to walk around in."))}</li>
+        </ul>
+        <h2>{t(UI("เราบอกเสมอว่าเนื้อหามาจากไหน", "We always say where the content comes from"))}</h2>
+        <ul className="adult-marks">
+          {[["source", UI("ข้อความที่แหล่งอ้างอิงกล่าวไว้ เปิดดูต้นทางได้ทุกครั้ง", "what the cited source says; the source can always be opened.")],
+            ["translation", UI("แปลจากต้นทาง", "translated from the source.")],
+            ["explain", UI("ทางวัดอธิบายเพิ่มให้เด็กเข้าใจ", "the temple's own words, to help children understand.")],
+            ["unknown", UI("ยังไม่ผ่านการตรวจทาน", "not yet checked by a reviewer.")]].map(([k, text]) => <li key={k}><Tag kind={k} /> {t(text)}</li>)}
+        </ul>
+        <p>{t(UI("เด็กไม่ต้องสมัครหรือใส่ชื่อ ไม่มีคะแนน และออกได้ทุกเมื่อ", "Children don't sign up or give their name, there are no scores, and they can leave at any time."))} <button type="button" className="link" onClick={() => go("library")}>{t(UI("ดูที่มาของทุกเรื่องในห้องสมุด", "See every story's sources in the Library"))} →</button></p>
+      </div>
+      <ul className="adult-doors">
+        <Door to="support" icon="🤲" title={UI("สมทบทุนพัฒนาและสร้างวัด", "Support the temple's development")} text={UI("โอนผ่านพร้อมเพย์หรือบัญชีธนาคาร แล้วส่งสลิป", "Give by PromptPay or bank transfer, then send the slip.")} />
+        <Door to="tree" icon="🍃" title={UI("ต้นโพธิ์เงิน-โพธิ์ทอง", "The silver and gold Bodhi tree")} text={UI("ใบโพธิ์ที่มีชื่อของผู้ร่วมสร้างวัด", "A leaf with a name for each gift to the temple.")} />
+        <Door to="privacy" icon="🔒" title={UI("ความเป็นส่วนตัว", "Privacy")} text={UI("เราเก็บอะไร นานแค่ไหน และติดต่อเราอย่างไร", "What we keep, for how long, and how to ask us.")} />
+        <Door to="feedback" icon="💬" title={UI("ส่งความคิดเห็น / แจ้งปัญหา", "Feedback / report a problem")} text={UI("บอกเราว่าอะไรดี อะไรควรแก้", "Tell us what works and what should change.")} />
+      </ul>
+      <CommunityBox />
+    </section>
+  );
+}
+
 function Support() {
   const { t, lang, go } = useApp();
   const S = SUPPORT;
@@ -1267,7 +1337,7 @@ class ErrorBoundary extends React.Component {
     );
   }
 }
-const VIEWS = ["gate", "yard", "learn", "unit", "library", "media", "access", "rest", "care", "exit", "garden", "journey", "support", "feedback", "tree", "privacy"];
+const VIEWS = ["gate", "yard", "learn", "unit", "library", "media", "access", "rest", "care", "exit", "garden", "journey", "support", "feedback", "tree", "privacy", "parents"];
 function parseHash() {
   const h = (location.hash || "").replace("#", "");
   const tr = h.match(/^tree\/([a-z0-9]{8,16})$/); if (tr) return { view: "tree", arg: tr[1] };
@@ -1287,6 +1357,7 @@ function App() {
   useEffect(() => { if (remember) store.set("trail", trail); }, [trail, remember]);
   useEffect(() => { if (main.current) { main.current.focus({ preventScroll: true }); window.scrollTo(0, 0); } }, [route.view, route.arg]);
   useEffect(() => { track("s_" + route.view); }, [route.view]);
+  useEffect(() => { document.documentElement.dataset.area = ADULT_VIEWS.includes(route.view) ? "adult" : "child"; }, [route.view]);
   const go = (view, arg = null) => { hush(); location.hash = view === "unit" ? "u0" + (arg + 1) : view === "media" && arg === "wheel" ? "wheel" : view; };
   const setRemember = (v) => { setRememberState(v); store.set("remember", v); if (!v) { store.del("trail"); } else store.set("trail", trail); };
   const addTrail = (u) => setTrail((tr) => (tr.length && tr[tr.length - 1].u === u ? tr : [...tr.filter((f) => f.u !== u), { u, code: UNITS[u].code }]));
@@ -1295,10 +1366,12 @@ function App() {
   const t = (x) => (x == null ? "" : typeof x === "string" ? x : x[lang] ?? x.th);
   const ctx = { view: route.view, go, t, lang, settings, setSettings, remember, setRemember, trail, addTrail, clearTrail, seed, setSeed };
   const V = route.view;
+  const ADULT = ADULT_VIEWS.includes(V);
   return (
     <Ctx.Provider value={ctx}>
       <a className="skip" href="#main">{t(UI("ข้ามไปที่เนื้อหา", "Skip to content"))}</a>
-      {V !== "gate" && (
+      {ADULT && <AdultBar />}
+      {V !== "gate" && !ADULT && (
         <header className="top">
           <button className="brand" onClick={() => go("yard")} aria-label={t(UI("ลานกลาง", "Courtyard"))}>
             <span className="brand-mark" aria-hidden="true">☸</span><span>วัดสัมโพธายะ</span>
@@ -1325,10 +1398,13 @@ function App() {
           {V === "tree" && <TreePage focus={route.arg} />}
           {V === "feedback" && <FeedbackPage />}
           {V === "privacy" && <Privacy />}
+          {V === "parents" && <Parents />}
         </ErrorBoundary>
       </main>
-      {V !== "feedback" && <FeedbackWidget />}
-      {V === "gate" ? <footer className="foot"><Wayfinding /><a className="adult-link" href="#support">🤲 {t(UI("สมทบทุนพัฒนาและสร้างวัด (สำหรับผู้ใหญ่)", "Support the temple's development (for adults)"))}</a><a className="adult-link" href="#tree">🍃 {t(UI("ต้นโพธิ์เงิน-โพธิ์ทอง", "The silver and gold Bodhi tree"))}</a><CommunityLink /></footer> : <footer className="foot"><p className="rights">{t(UI("ที่นี่คุณ ถามได้ • ไม่เชื่อได้ • ตรวจได้ • ข้ามได้ • พักได้ • ออกได้", "Here you may ask • disagree • check • skip • rest • leave"))}</p><a className="adult-link" href="#support">🤲 {t(UI("สมทบทุนพัฒนาและสร้างวัด (สำหรับผู้ใหญ่)", "Support the temple's development (for adults)"))}</a><a className="adult-link" href="#tree">🍃 {t(UI("ต้นโพธิ์เงิน-โพธิ์ทอง", "The silver and gold Bodhi tree"))}</a><CommunityLink /></footer>}
+      {!ADULT && <FeedbackWidget />}
+      {ADULT
+        ? <footer className="foot"><p className="quiet">{t(UI("วัดสัมโพธายะ · ต้นแบบ", "Sambodhaya · prototype"))}</p></footer>
+        : <footer className="foot">{V === "gate" ? <Wayfinding /> : <p className="rights">{t(UI("ที่นี่คุณ ถามได้ • ไม่เชื่อได้ • ตรวจได้ • ข้ามได้ • พักได้ • ออกได้", "Here you may ask • disagree • check • skip • rest • leave"))}</p>}<a className="adult-link" href="#parents">{t(UI("สำหรับผู้ปกครองและครู", "For parents & teachers"))}</a></footer>}
     </Ctx.Provider>
   );
 }

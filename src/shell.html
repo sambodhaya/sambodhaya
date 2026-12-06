@@ -336,6 +336,31 @@ textarea { font: inherit; width: 100%; box-sizing: border-box; border: 1.5px sol
 
 /* motion is gentle, and can be switched off */
 :root[data-motion="calm"] *, :root[data-motion="calm"] *::before, :root[data-motion="calm"] *::after { transition: none !important; animation: none !important; }
+/* For parents & teachers (#15): the grown-ups' own, quieter look. Stone paper, ink headings, plain type, no pop shadows. */
+:root[data-area="adult"] { --paper: #f6f5f2; --cream: #ffffff; --line-soft: #dedad2; --pop: none; }
+:root[data-area="adult"][data-contrast="on"] { --paper: #ffffff; --line-soft: #8a7a66; }
+:root[data-area="adult"] .zone-title, :root[data-area="adult"] h2 { color: var(--ink); font-family: var(--body); font-weight: 700; }
+:root[data-area="adult"] .zone-title { font-size: clamp(1.6rem, 3.6vw, 2rem); }
+:root[data-area="adult"] .lede { font-family: var(--body); font-size: 1.1rem; color: var(--muted); }
+:root[data-area="adult"] .btn { border-width: 1.5px; border-radius: 10px; }
+.adult-top { display: block; padding-bottom: 0; }
+.adult-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.adult-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.adult-nav { display: flex; gap: 2px; overflow-x: auto; margin-top: 6px; scrollbar-width: none; }
+.adult-tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: 6px 10px; font: inherit; font-size: .95rem; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.adult-tab:hover { color: var(--ink); }
+.adult-tab[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--saffron-deep); }
+.adult-about { background: var(--cream); border: 1px solid var(--line-soft); border-radius: 12px; padding: 4px 18px 10px; margin-block: 18px; }
+.adult-about h2 { font-size: 1.1rem; margin: 14px 0 4px; }
+.adult-about ul { margin: 0; padding-left: 1.2em; }
+.adult-marks { list-style: none; padding-left: 0 !important; display: grid; gap: 6px; }
+.adult-doors { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.adult-door { width: 100%; height: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; background: var(--cream); color: var(--ink); border: 1px solid var(--line-soft); border-radius: 12px; padding: 14px 16px; font: inherit; cursor: pointer; }
+.adult-door:hover { border-color: var(--ink); }
+.adult-door strong { display: block; }
+.adult-door span span { color: var(--muted); font-size: .95rem; }
+.adult-door-icon { font-size: 1.5rem; line-height: 1.2; }
+@media (max-width: 640px) { .adult-doors { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 
 @media (max-width: 720px) {
