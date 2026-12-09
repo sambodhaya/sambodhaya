@@ -41,7 +41,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 400; line-height: 1.25; m
 p { margin: 0; max-width: 65ch; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--saffron-deep); outline-offset: 3px; border-radius: 6px; }
-main { outline: none; }
+main, main:focus, main:focus-visible { outline: none; } /* (focus moves to it on each page for screen readers; no ring around the whole page) */
 .skip { position: absolute; left: -999px; top: 8px; background: var(--cream); border: var(--line); padding: 6px 12px; border-radius: 10px; z-index: 50; }
 .skip:focus { left: 16px; }
 .quiet { color: var(--muted); font-size: .92rem; }
@@ -350,7 +350,7 @@ textarea { font: inherit; width: 100%; box-sizing: border-box; border: 1.5px sol
 .adult-tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: 6px 10px; font: inherit; font-size: .95rem; color: var(--muted); white-space: nowrap; cursor: pointer; }
 .adult-tab:hover { color: var(--ink); }
 .adult-tab[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--saffron-deep); }
-.adult-about { background: var(--cream); border: 1px solid var(--line-soft); border-radius: 12px; padding: 4px 18px 10px; margin-block: 18px; }
+.adult-about { margin-block: 4px 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line-soft); } /* plain text on the page, so it lines up with the title (#15) */
 .adult-about h2 { font-size: 1.1rem; margin: 14px 0 4px; }
 .adult-about ul { margin: 0; padding-left: 1.2em; }
 .adult-marks { list-style: none; padding-left: 0 !important; display: grid; gap: 6px; }

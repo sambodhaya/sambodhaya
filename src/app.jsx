@@ -999,6 +999,7 @@ function Parents() {
             ["explain", UI("ทางวัดอธิบายเพิ่มให้เด็กเข้าใจ", "the temple's own words, to help children understand.")],
             ["unknown", UI("ยังไม่ผ่านการตรวจทาน", "not yet checked by a reviewer.")]].map(([k, text]) => <li key={k}><Tag kind={k} /> {t(text)}</li>)}
         </ul>
+        <h2>{t(UI("ไม่ต้องสมัคร ไม่มีคะแนน", "No sign-up, no scores"))}</h2>
         <p>{t(UI("เด็กไม่ต้องสมัครหรือใส่ชื่อ ไม่มีคะแนน และออกได้ทุกเมื่อ", "Children don't sign up or give their name, there are no scores, and they can leave at any time."))} <button type="button" className="link" onClick={() => go("library")}>{t(UI("ดูที่มาของทุกเรื่องในห้องสมุด", "See every story's sources in the Library"))} →</button></p>
       </div>
       <ul className="adult-doors">
@@ -1380,7 +1381,7 @@ function App() {
           <Wayfinding />
         </header>
       )}
-      <Prototype />
+      {!ADULT && <Prototype />}
       <main id="main" ref={main} tabIndex={-1}>
         <ErrorBoundary key={V + ":" + route.arg}>
           {V === "gate" && <Gate />}
@@ -1404,7 +1405,7 @@ function App() {
       </main>
       {!ADULT && <FeedbackWidget />}
       {ADULT
-        ? <footer className="foot"><p className="quiet">{t(UI("วัดสัมโพธายะ · ต้นแบบ", "Sambodhaya · prototype"))}</p></footer>
+        ? <footer className="foot"><Prototype /></footer>
         : <footer className="foot">{V === "gate" ? <Wayfinding /> : <p className="rights">{t(UI("ที่นี่คุณ ถามได้ • ไม่เชื่อได้ • ตรวจได้ • ข้ามได้ • พักได้ • ออกได้", "Here you may ask • disagree • check • skip • rest • leave"))}</p>}<a className="adult-link" href="#parents">{t(UI("สำหรับผู้ปกครองและครู", "For parents & teachers"))}</a></footer>}
     </Ctx.Provider>
   );
