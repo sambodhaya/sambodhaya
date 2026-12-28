@@ -27,3 +27,23 @@ Prompt:
 Prompt for the bowl:
 
 > Edit this picture. Change only the bowl on the stone: make it a Buddhist monk's alms bowl of dark, matte, blackened iron, near-black charcoal, with a plain undecorated surface, no bronze or brown metal colour and no shiny highlights, only a faint soft warm light on its right side from the sunrise. Keep the bowl's exact position, size, shape, opening and shadow. Keep everything else in the picture exactly the same: the robe, stone, tree, leaves, house, path, flowers, sky, light, framing and painted style. Add nothing.
+
+## `u02.jpg`: อาฬาระและอุทกะ / Āḷāra and Uddaka (MN26)
+
+- **Made:** 28 December 2026. **Approved by Erik:** 28 December 2026.
+- **Model:** GPT Image 2.6 (OpenAI) through Higgsfield, 16:9, 2K, high quality; the first of two versions.
+- **Style reference:** the picture for story 1, as it was before its bowl was changed.
+- **Our own addition, not from the source:** the two forest shelters, one for each teacher, alike in size and care. The path goes past both and on, as the Bodhisatta did. There are no written texts, because teachings were then learned by listening and reciting. The places are plain mats and not raised seats, as an empty seat can stand for the Buddha in Buddhist art.
+- **Edited afterwards:** only made smaller for the web (1920 px wide).
+
+Prompt:
+
+> Wide illustration for a children's Buddhist story, the second in a series, in exactly the same painted style, warm light and level of detail as the reference image. Use the reference for style only; do not copy its big tree, stone, robe, bowl or house.
+>
+> Morning in the same forest, a little later than dawn. An earth path runs through a quiet clearing. Beside it stand two simple, open hermit shelters of wood and dry grass thatch, one nearer on the left and one a little further along on the right. They are alike in size and care, neither grander than the other. Each has a clean woven mat on a low wooden floor and a plain earthen water jar, and both are empty. The path passes the first shelter, then the second, and goes on without stopping, over a gentle rise towards distant blue hills and bright open sky.
+>
+> Mood: peaceful, thoughtful and grateful, with the journey still going on. Light mist between the trees, dew on the grass, small white wildflowers.
+>
+> Composition: 16:9. Both shelters and the path going on beyond them stay within the middle half, so the picture still works cropped to a square for a phone. Calm, open sky at the top for a title.
+>
+> No people, monks, Buddha image, animals, footprints, books, manuscripts, throne, altar, palace, temple, heart-shaped Bodhi leaves, text, letters, symbols, halo or watermark.
