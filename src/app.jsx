@@ -230,7 +230,8 @@ function Gate() {
 /* ---------- 🌳 Courtyard ---------- */
 const ZONES = HUBS.filter((h) => h.to !== "yard");
 function Yard() {
-  const { go, t, settings, trail, clearTrail } = useApp();
+  const { go, t, settings, trail } = useApp();
+  const [forgot, setForgot] = useState(false); // (keeps the "forgotten" message on screen once the list is gone)
   const [explore, setExplore] = useState(false);
   const four = [
     { icon: "💭", label: UI("อยากรู้เรื่องหนึ่ง", "I'm curious about something"), to: "learn" },
@@ -264,12 +265,14 @@ function Yard() {
           ))}
         </div>
       )}
-      {trail.length > 0 && (
+      {(trail.length > 0 || forgot) && (
         <div className="footprints-home">
+          {trail.length > 0 && <>
           <h2><span aria-hidden="true">👣</span> {t(UI("รอยเท้าที่คุณเคยเดิน", "Footprints you've walked"))}</h2>
           <p className="quiet">{t(UI("ไม่ใช่คะแนน และไม่ได้บอกว่าใครเก่งกว่าใคร เป็นเพียงทางที่คุณเคยไป", "Not a score, and it doesn't say anyone is better. Just the paths you have taken."))}</p>
           <ol className="trail">{trail.map((f, k) => <li key={k}><button onClick={() => go("unit", f.u)}>{f.code} · {t(UNITS[f.u].title)}</button></li>)}</ol>
-          <button className="chip" onClick={clearTrail}>{t(UI("ลบรอยเท้าออกจากเครื่องนี้", "Clear footprints from this device"))}</button>
+          </>}
+          <Forget onDone={() => setForgot(true)} />
         </div>
       )}
     </section>
@@ -561,6 +564,17 @@ function Toggle({ k, label }) {
   const { t, settings, setSettings } = useApp();
   return <label className="toggle"><input type="checkbox" checked={!!settings[k]} onChange={(e) => setSettings({ ...settings, [k]: e.target.checked })} /> <span>{t(label)}</span></label>;
 }
+// One press forgets every story opened on this device, for a shared or school device. The same button is in the courtyard.
+function Forget({ onDone }) {
+  const { t, forgetOpened } = useApp();
+  const [done, setDone] = useState(false);
+  return (
+    <div className="row">
+      <button className="chip" onClick={() => { forgetOpened(); setDone(true); if (onDone) onDone(); }}>🧹 {t(UI("ลืมเรื่องที่เปิดไว้", "Forget what I've opened"))}</button>
+      <span role="status">{done && <>✓ {t(UI("วัดลืมเรื่องที่เคยเปิดแล้ว", "The temple has forgotten the stories you opened."))}</>}</span>
+    </div>
+  );
+}
 function Access() {
   const { t, settings, setSettings, remember, setRemember } = useApp();
   const set = (k, v) => setSettings({ ...settings, [k]: v });
@@ -593,6 +607,8 @@ function Access() {
         <legend><span aria-hidden="true">👣</span> {t(UI("ให้วัดจำทาง", "Let the temple remember paths"))}</legend>
         <label className="toggle"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> <span>{t(UI("จำเรื่องที่ฉันเคยเปิดไว้ในเครื่องนี้", "Remember the stories I've opened, on this device"))}</span></label>
         <p className="quiet">{t(UI("ปิดไว้ตั้งแต่แรก ถ้าเปิด วัดจะจำแค่ชื่อเรื่องที่คุณเคยเปิด ไม่เก็บสิ่งที่คุณเขียน และไม่ส่งไปไหน", "Off unless you turn it on. If on, the temple only remembers which stories you opened. It never keeps what you write and sends nothing anywhere."))}</p>
+        <Forget />
+        <p className="quiet">{t(UI("ลบเฉพาะเรื่องที่เคยเปิด ภาษา ตัวอักษร และตัวละครยังอยู่เหมือนเดิม", "This only clears the stories you've opened. Your language, text size and character stay as they are."))}</p>
       </fieldset>
       <p className="lede center">{t(UI("ทุกคนเข้าวัดได้", "Everyone can enter the temple."))}</p>
       <p className="quiet"><Tag kind="unknown" /> {t(UI("การเข้าถึงในต้นแบบนี้ยังไม่ได้ทดสอบกับผู้ใช้จริง", "Accessibility in this prototype has not yet been tested with real users."))}</p>
@@ -1363,10 +1379,10 @@ function App() {
   const go = (view, arg = null) => { hush(); location.hash = view === "unit" ? "u0" + (arg + 1) : view === "media" && arg === "wheel" ? "wheel" : view; };
   const setRemember = (v) => { setRememberState(v); store.set("remember", v); if (!v) { store.del("trail"); } else store.set("trail", trail); };
   const addTrail = (u) => setTrail((tr) => (tr.length && tr[tr.length - 1].u === u ? tr : [...tr.filter((f) => f.u !== u), { u, code: UNITS[u].code }]));
-  const clearTrail = () => { setTrail([]); store.del("trail"); };
+  const forgetOpened = () => { setTrail([]); setSeed(null); store.del("trail"); }; // (the seed is a question from an opened story)
   const lang = settings.lang;
   const t = (x) => (x == null ? "" : typeof x === "string" ? x : x[lang] ?? x.th);
-  const ctx = { view: route.view, go, t, lang, settings, setSettings, remember, setRemember, trail, addTrail, clearTrail, seed, setSeed };
+  const ctx = { view: route.view, go, t, lang, settings, setSettings, remember, setRemember, trail, addTrail, forgetOpened, seed, setSeed };
   const V = route.view;
   const ADULT = ADULT_VIEWS.includes(V);
   return (
