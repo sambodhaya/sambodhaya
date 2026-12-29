@@ -2,6 +2,7 @@
 import "./setup.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const set = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 set("localStorage", { getItem: () => null, setItem() {} });
@@ -87,4 +88,18 @@ test("twenty waiting events are sent at once", async () => {
   for (let i = 0; i < 20; i++) track("e" + i);
   assert.equal(b.sent.length, 1);
   assert.equal((await b.bodies())[0].e.length, 20);
+});
+
+test("counts on sambodhaya.org and the old Netlify address, not on test copies or look-alikes", () => {
+  for (const [hostname, counted] of [["sambodhaya.org", true], ["www.sambodhaya.org", true], ["sambodhaya.netlify.app", true],
+    ["deploy-preview-7--sambodhaya.netlify.app", false], ["notsambodhaya.org", false], ["sambodhaya.org.example.com", false], ["127.0.0.1", false]]) {
+    const b = browser({ hostname });
+    createTrack({ device: "desktop", quality: "high" });
+    assert.equal(b.timers.length, counted ? 1 : 0, hostname);
+  }
+});
+
+test("the 2D site uses the same rule for the live site as the 3D temple", () => {
+  const rule = (f) => readFileSync(new URL(f, import.meta.url), "utf8").match(/const live = .*/)[0];
+  assert.equal(rule("../src/app.jsx"), rule("../src/world/analytics.js"));
 });

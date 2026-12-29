@@ -15,7 +15,7 @@ const store = {
 // is. A random id for this browser tab only, no cookies; off with Do Not Track or Global Privacy Control, and away from
 // the live site unless ?track is in the address.
 const track = (() => {
-  const live = /(^|\.)sambodhaya\.netlify\.app$/.test(location.hostname) || /[?&]track\b/.test(location.search);
+  const live = /(^|\.)sambodhaya\.(org|netlify\.app)$/.test(location.hostname) || /[?&]track\b/.test(location.search);
   if (!live || navigator.doNotTrack === "1" || navigator.globalPrivacyControl) return () => {};
   let v = null; try { v = sessionStorage.getItem("sambodhaya-visit"); } catch (e) { quiet(e); }
   if (!v || !/^[a-z0-9]{8,24}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join(""); try { sessionStorage.setItem("sambodhaya-visit", v); } catch (e) { quiet(e); } }
